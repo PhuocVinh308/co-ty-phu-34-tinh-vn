@@ -235,7 +235,9 @@ export class GameUI {
       } else if (isOwnableTile(tile)) {
         const group = getTileGroup(tile);
         const iconPrefix = getSpecialTileIcon(tile);
+        const isSpecial = tile.type === 'station' || tile.type === 'utility';
         el.classList.add('board-tile');
+        if (isSpecial) el.classList.add('tile-special');
         el.dataset.group = group.id;
         const artImg = artPath
           ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art" loading="lazy" onerror="this.style.display='none'" />`
@@ -560,12 +562,15 @@ export class GameUI {
 
       el.classList.toggle('tile-mortgaged', Boolean(prop.mortgaged));
 
-      // Dải màu vùng: chứa huy hiệu chủ sở hữu (hoặc sao vàng VN khi chưa có chủ)
+      // Dải màu vùng: chứa huy hiệu chủ sở hữu (ô tỉnh có sao vàng VN; ô đặc biệt nền trắng)
+      const isSpecial = tile.type === 'station' || tile.type === 'utility';
       const bar = el.querySelector(`[data-region-bar="${tile.id}"]`);
       if (bar) {
         if (prop.ownerId && st.players[prop.ownerId]) {
           const owner = st.players[prop.ownerId];
-          bar.innerHTML = `<span class="owner-badge" style="background:${owner.color}" title="Chủ sở hữu: ${esc(owner.name)}"></span>`;
+          bar.innerHTML = `<span class="owner-badge" style="background:${owner.color}; border-color:${isSpecial ? '#0f172a' : '#ffffff'}" title="Chủ sở hữu: ${esc(owner.name)}"></span>`;
+        } else if (isSpecial) {
+          bar.innerHTML = `<span class="text-[7px] font-black tracking-tight text-slate-500 uppercase leading-none">${tile.type === 'station' ? 'ĐẶC BIỆT' : 'ĐIỆN • NƯỚC'}</span>`;
         } else {
           bar.innerHTML = `<span class="text-[8px] text-amber-300 leading-none drop-shadow">★</span>`;
         }
@@ -597,8 +602,8 @@ export class GameUI {
         }
       } else if (priceEl) {
         priceEl.textContent = `${tile.price}t`;
-        priceEl.style.background = '#1e293b';
-        priceEl.style.color = '#f8fafc';
+        priceEl.style.background = isSpecial ? '#ffffff' : '#1e293b';
+        priceEl.style.color = isSpecial ? '#0f172a' : '#f8fafc';
       }
     }
   }

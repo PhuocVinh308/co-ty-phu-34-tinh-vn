@@ -798,6 +798,87 @@ body {
   100% { opacity: 0; }
 }
 
+/* ==========================================================================
+   LOBBY SINH ĐỘNG: NỀN NỔI 3D BAY LƠ LỬNG, HẠT SÁNG & HIỆU ỨNG ÁNH KIM
+   ========================================================================== */
+
+.lobby-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.lobby-float-item {
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.28;
+  filter: drop-shadow(0 16px 28px rgba(0, 0, 0, 0.55));
+  animation: lobbyFloat 7s ease-in-out infinite;
+}
+
+.lobby-float-item.tile-card {
+  width: 112px;
+  height: 112px;
+  border-radius: 20px;
+  object-fit: cover;
+  border: 2px solid rgba(250, 204, 21, 0.45);
+}
+
+.lobby-float-item.figurine {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  opacity: 0.42;
+}
+
+@keyframes lobbyFloat {
+  0%, 100% { transform: translateY(0px) rotate(var(--rot, -8deg)); }
+  50%      { transform: translateY(-18px) rotate(calc(var(--rot, -8deg) + 4deg)); }
+}
+
+.lobby-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(85px);
+  pointer-events: none;
+  z-index: 0;
+  animation: orbPulse 8s ease-in-out infinite alternate;
+}
+
+@keyframes orbPulse {
+  0%   { transform: scale(0.92); opacity: 0.32; }
+  100% { transform: scale(1.12); opacity: 0.55; }
+}
+
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, 0.38) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  animation: shineSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes shineSweep {
+  0%, 60% { left: -120%; }
+  100%    { left: 160%; }
+}
+
+.pv-signature {
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(16, 185, 129, 0.16), rgba(245, 158, 11, 0.16));
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
 /* Cho phép bấm trực tiếp vào xúc xắc để tung */
 #center-dice.can-roll-dice {
   cursor: pointer;

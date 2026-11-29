@@ -17,7 +17,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <!-- Custom Board CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=38" />
+  <link rel="stylesheet" href="./css/style.css?v=40" />
 </head>
 <body class="antialiased selection:bg-amber-500/30">
 
@@ -329,51 +329,62 @@
       <div id="board-viewport" class="board-viewport flex-1 min-w-0">
         <div class="board-wrapper">
           <div id="monopoly-board" class="monopoly-board">
-          <!-- Vùng trung tâm 10x10 (grid-area: 2 / 2 / 12 / 12) -->
+          <!-- Vùng trung tâm 10x10 (grid-area: 2 / 2 / 12 / 12) chuẩn bố cục Cờ Tỷ Phú 34 Tỉnh -->
           <div class="board-center">
-            <!-- Bản đồ Việt Nam nghệ thuật nền trung tâm -->
-            <div class="vietnam-map-bg" style="opacity:0.42">
-              <img src="./assets/board_center_map.jpg" alt="Bản đồ Việt Nam" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+            <!-- Dòng thông tin giáo dục chạy ngang phía trên -->
+            <div class="relative z-10 text-center text-[9.5px] sm:text-[10.5px] font-semibold text-white/95 tracking-wide bg-black/25 border border-amber-300/30 rounded-full px-3 py-0.5 mx-auto shadow-sm">
+              🇻🇳 Phiên bản giáo dục — 34 tỉnh thành mới Việt Nam sau sáp nhập • Sản phẩm của Phước Vinh
             </div>
 
-            <!-- Hàng trên trung tâm: Tiêu đề + 2 xấp thẻ bài sơn mài xéo kiểu Monopoly -->
-            <div class="relative z-10 flex items-start justify-between gap-2 px-1">
-              <div class="deck-stack deck-stack-chance" title="Xấp 16 thẻ Cơ Hội (bốc ngẫu nhiên)">
+            <!-- Khu vực đặt thẻ bài: 2 khung chữ nhật bo góc viền vàng (Cơ Hội ? đỏ & Khí Vận rương xanh) -->
+            <div class="relative z-10 flex items-center justify-between gap-2 px-1 pt-1">
+              <div class="deck-stack deck-stack-chance" title="Chồng 30 thẻ Cơ Hội (bốc ngẫu nhiên)">
+                <div class="deck-corner-icon chance">?</div>
                 <div class="deck-label-pill">CƠ HỘI</div>
               </div>
 
-              <div class="text-center flex-1 pt-1">
-                <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-800">ĐẠI LỘ XUYÊN VIỆT</div>
-                <div class="text-sm sm:text-lg font-black text-slate-900 leading-tight">CỜ TỶ PHÚ 34 TỈNH</div>
-                <div id="bank-stock" class="flex flex-wrap justify-center gap-1.5 mt-1 text-[10px]"></div>
+              <div class="flex flex-col items-center justify-center flex-1 gap-1">
+                <div class="text-amber-300 text-xs tracking-[0.2em] drop-shadow">★★★★★</div>
+                <div id="bank-stock" class="flex flex-wrap justify-center gap-1.5 text-[10px]"></div>
               </div>
 
-              <div class="deck-stack deck-stack-chest" title="Xấp 16 thẻ Khí Vận (bốc ngẫu nhiên)">
+              <div class="deck-stack deck-stack-chest" title="Chồng 30 thẻ Khí Vận (bốc ngẫu nhiên)">
+                <div class="deck-corner-icon chest">🎁</div>
                 <div class="deck-label-pill">KHÍ VẬN</div>
               </div>
             </div>
 
-            <!-- Hàng giữa trung tâm: Xúc xắc 3D (bấm trực tiếp để tung) & Điều khiển lượt + Thanh Emote -->
-            <div class="relative z-10 my-auto py-1 flex flex-col items-center gap-2.5">
-              <div id="center-dice" class="flex items-center justify-center gap-6 py-1" title="Bấm trực tiếp vào xúc xắc để tung khi tới lượt!"></div>
-              <div id="center-turn-banner" class="bg-white/92 backdrop-blur-md px-4 py-1.5 rounded-2xl border border-amber-400/60 shadow-md"></div>
-              <div id="center-actions" class="flex flex-wrap items-center justify-center gap-2"></div>
-              <div id="emote-bar" class="flex flex-wrap items-center justify-center gap-1 pt-0.5">
-                <button data-emote="👋 Xin chào!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">👋 Chào</button>
-                <button data-emote="🔥 Chơi lớn!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🔥 Chơi lớn</button>
-                <button data-emote="😂 Haha!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">😂 Haha</button>
-                <button data-emote="😱 Đau ví quá!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">😱 Đau ví</button>
-                <button data-emote="🍀 Hên quá!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🍀 Hên quá</button>
+            <!-- Khung tranh minh họa Việt Nam chủ đạo + Mã phiên bản 2503 + Xúc xắc 3D & Điều khiển -->
+            <div class="center-art-stage relative z-10 my-1 flex-1 min-h-0 flex flex-col items-center justify-center gap-2 rounded-2xl overflow-hidden border-2 border-amber-300/80 shadow-xl">
+              <img src="./assets/board_center_map.jpg" alt="Biểu tượng văn hóa du lịch Việt Nam" class="absolute inset-0 w-full h-full object-cover opacity-55 pointer-events-none" onerror="this.style.display='none'" />
+              <div class="absolute inset-0 bg-gradient-to-b from-slate-950/35 via-slate-950/20 to-slate-950/45 pointer-events-none"></div>
+              <!-- Mã phiên bản 2503 góc trên bên phải -->
+              <span class="absolute top-2 right-2 z-20 px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-black text-[11px] tracking-wider border border-amber-200 shadow">2503</span>
+
+              <div id="center-dice" class="relative z-10 flex items-center justify-center gap-6 py-1" title="Bấm trực tiếp vào xúc xắc để tung khi tới lượt!"></div>
+              <div id="center-turn-banner" class="relative z-10 bg-white/95 backdrop-blur-md px-4 py-1.5 rounded-2xl border-2 border-amber-400 shadow-lg"></div>
+              <div id="center-actions" class="relative z-10 flex flex-wrap items-center justify-center gap-2"></div>
+              <div id="emote-bar" class="relative z-10 flex flex-wrap items-center justify-center gap-1">
+                <button data-emote="👋 Xin chào!" class="px-2 py-0.5 rounded-full bg-white/88 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">👋 Chào</button>
+                <button data-emote="🔥 Chơi lớn!" class="px-2 py-0.5 rounded-full bg-white/88 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🔥 Chơi lớn</button>
+                <button data-emote="😂 Haha!" class="px-2 py-0.5 rounded-full bg-white/88 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">😂 Haha</button>
+                <button data-emote="😱 Đau ví quá!" class="px-2 py-0.5 rounded-full bg-white/88 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">😱 Đau ví</button>
+                <button data-emote="🍀 Hên quá!" class="px-2 py-0.5 rounded-full bg-white/88 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🍀 Hên quá</button>
               </div>
             </div>
 
-            <!-- Hàng dưới trung tâm: Nhật ký trận đấu -->
-            <div class="relative z-10 bg-white/85 backdrop-blur-sm rounded-xl border border-slate-300/80 p-2 shadow-inner">
-              <div class="flex items-center justify-between text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
-                <span>📜 Nhật ký trận đấu</span>
-                <span class="text-amber-700 font-semibold normal-case">Rê chuột ô tỉnh để soi sổ đỏ • Click mở Bằng Khoán</span>
+            <!-- Tiêu đề CỜ TỶ PHÚ VIỆT NAM nổi bật màu vàng cam + Nhật ký trận đấu -->
+            <div class="relative z-10 flex flex-col gap-1.5">
+              <div class="text-center leading-none">
+                <span class="foxi-center-title">CỜ TỶ PHÚ VIỆT NAM</span>
               </div>
-              <div id="center-logs" class="h-24 sm:h-28 overflow-y-auto pr-1 scroll-smooth"></div>
+              <div class="bg-slate-950/75 backdrop-blur-sm rounded-xl border border-amber-400/35 p-2 shadow-inner">
+                <div class="flex items-center justify-between text-[9.5px] font-black text-amber-300 uppercase tracking-wider mb-1">
+                  <span>📜 Nhật ký trận đấu</span>
+                  <span class="text-slate-300 font-semibold normal-case">Rê chuột ô tỉnh để soi sổ đỏ • Click mở Bằng Khoán</span>
+                </div>
+                <div id="center-logs" class="h-20 sm:h-24 overflow-y-auto pr-1 scroll-smooth"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -472,6 +483,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=39"></script>
+  <script type="module" src="./js/main.js?v=40"></script>
 </body>
 </html>

@@ -168,8 +168,8 @@ export class GameUI {
         el.classList.add('tile-corner', 'tile-corner-go');
         el.innerHTML = `
           ${artTag}
-          <div class="tile-corner-label">XUẤT PHÁT</div>
-          <div class="tile-corner-sub text-emerald-700">+200 tỷ</div>
+          <div class="tile-corner-label">BẮT ĐẦU</div>
+          <div class="tile-corner-sub text-rose-700">⬅ +200 tỷ</div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
         `;
       } else if (tile.type === 'jail') {
@@ -189,19 +189,19 @@ export class GameUI {
           </div>
         `;
       } else if (tile.type === 'free_parking') {
-        el.classList.add('tile-corner');
+        el.classList.add('tile-corner', 'tile-corner-free');
         el.innerHTML = `
           ${artTag}
-          <div class="tile-corner-label">TRẠM DỪNG</div>
-          <div class="tile-corner-sub text-teal-800">Xuyên Việt</div>
+          <div class="tile-corner-label">🅿️ MIỄN PHÍ</div>
+          <div class="tile-corner-sub text-amber-800">Bãi đỗ xe</div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
         `;
       } else if (tile.type === 'go_to_jail') {
-        el.classList.add('tile-corner');
+        el.classList.add('tile-corner', 'tile-corner-gotojail');
         el.innerHTML = `
           ${artTag}
-          <div class="tile-corner-label text-rose-300">VÀO TÙ</div>
-          <div class="tile-corner-sub text-rose-700">Tới ô 11</div>
+          <div class="tile-corner-label text-teal-200">👮 VÀO TÙ</div>
+          <div class="tile-corner-sub text-teal-900">Tới ô 11</div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
         `;
       } else if (tile.type === 'chance') {
@@ -1158,17 +1158,17 @@ export class GameUI {
     const logEl = document.getElementById('center-logs');
     if (!logEl || !this.state) return;
     const toneClass = {
-      info: 'text-slate-700',
-      success: 'text-emerald-700 font-semibold',
-      warn: 'text-amber-800 font-semibold',
-      danger: 'text-rose-700 font-bold',
+      info: 'text-slate-200',
+      success: 'text-emerald-300 font-semibold',
+      warn: 'text-amber-300 font-semibold',
+      danger: 'text-rose-300 font-bold',
     };
     // Hiển thị theo thứ tự thời gian (mới nhất ở dưới) & tự cuộn mượt xuống cuối
     const ordered = [...this.state.logs.slice(0, 35)].reverse();
     logEl.innerHTML = ordered
       .map(
         (l) =>
-          `<div class="text-[10.5px] leading-snug py-0.5 border-b border-slate-300/40 flex items-start gap-1 ${toneClass[l.tone] || 'text-slate-700'}"><span class="shrink-0">${this._getLogIcon(l.text)}</span><span><span class="text-[9px] text-slate-400 mr-1">[${l.time}]</span>${esc(l.text)}</span></div>`
+          `<div class="text-[10.5px] leading-snug py-0.5 border-b border-slate-700/50 flex items-start gap-1 ${toneClass[l.tone] || 'text-slate-200'}"><span class="shrink-0">${this._getLogIcon(l.text)}</span><span><span class="text-[9px] text-slate-400 mr-1">[${l.time}]</span>${esc(l.text)}</span></div>`
       )
       .join('');
     logEl.scrollTo({ top: logEl.scrollHeight, behavior: 'smooth' });

@@ -383,6 +383,89 @@ export class GameUI {
     }, 3050);
   }
 
+  _triggerBoardShake(withRedFlash = true) {
+    const wrap = document.querySelector('.board-wrapper');
+    if (wrap) {
+      wrap.classList.remove('board-shake');
+      void wrap.offsetWidth;
+      wrap.classList.add('board-shake');
+      setTimeout(() => wrap.classList.remove('board-shake'), 520);
+    }
+    if (withRedFlash) {
+      const vig = document.createElement('div');
+      vig.className = 'danger-vignette';
+      document.body.appendChild(vig);
+      setTimeout(() => vig.remove(), 680);
+    }
+  }
+
+  _spawnConfetti(intensity = 'normal') {
+    const canvas = document.createElement('canvas');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:95;';
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    const colors = ['#facc15', '#ef4444', '#10b981', '#38bdf8', '#f472b6', '#a855f7', '#ffffff'];
+    const count = intensity === 'grand' ? 140 : 85;
+    const pieces = [];
+
+    for (let i = 0; i < count; i++) {
+      const fromLeft = i % 2 === 0;
+      const startX = intensity === 'grand' ? (fromLeft ? canvas.width * 0.15 : canvas.width * 0.85) : canvas.width * 0.5;
+      const startY = intensity === 'grand' ? canvas.height * 0.72 : canvas.height * 0.42;
+      const angle = intensity === 'grand'
+        ? (fromLeft ? -Math.PI * 0.35 : -Math.PI * 0.65) + (Math.random() - 0.5) * 0.7
+        : -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.4;
+      const speed = 7 + Math.random() * 11;
+      pieces.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 3,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        color: colors[i % colors.length],
+        life: 1,
+      });
+    }
+
+    const startTime = performance.now();
+    const duration = intensity === 'grand' ? 3200 : 2300;
+
+    const tick = (now) => {
+      const elapsed = now - startTime;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const fade = elapsed > duration * 0.7 ? Math.max(0, 1 - (elapsed - duration * 0.7) / (duration * 0.3)) : 1;
+
+      for (const p of pieces) {
+        p.vy += 0.28; // trọng lực
+        p.vx *= 0.985;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+
+      if (elapsed < duration) {
+        requestAnimationFrame(tick);
+      } else {
+        canvas.remove();
+      }
+    };
+    requestAnimationFrame(tick);
+  }
+
   _handleInteractiveFx(state) {
     const ev = state?.lastEvent;
     if (!ev || ev.seq <= this._lastFxSeq) return;
@@ -395,14 +478,25 @@ export class GameUI {
       this._spawnFloatingFx(ev.payload.tileId, `🏠 Mua -${ev.payload.price}t`, 'amber');
       if (p?.isBot) this._showSpeechBubble(p.id, 'Chốt đơn ngay! 😎');
     } else if (ev.type === 'HOUSE_BUILT' && ev.payload?.tileId !== undefined) {
-      const lbl = ev.payload.houses === 5 ? '🏨 TỔ HỢP!' : `🏗️ +1 Lầu (#${ev.payload.houses})`;
+      const isHotel = ev.payload.houses === 5;
+      const lbl = isHotel ? '👑 TỔ HỢP 5 SAO!' : `🏗️ +1 Lầu (#${ev.payload.houses})`;
       this._spawnFloatingFx(ev.payload.tileId, lbl, 'emerald');
-      if (p?.isBot) this._showSpeechBubble(p.id, 'Xây nhà lên đời! 🔥');
+      if (isHotel) this._spawnConfetti('normal');
+      if (p?.isBot) this._showSpeechBubble(p.id, isHotel ? 'Lên Tổ hợp 5 sao! 👑' : 'Xây nhà lên đời! 🔥');
     } else if (ev.type === 'RECEIVE_MONEY' && p && ev.payload?.amount) {
       this._spawnFloatingFx(p.position, `+${ev.payload.amount}t`, 'emerald');
     } else if (ev.type === 'PAY_MONEY' && p && ev.payload?.amount) {
       this._spawnFloatingFx(p.position, `-${ev.payload.amount}t`, 'rose');
+      if (ev.payload.amount >= 200) {
+        this._triggerBoardShake(true);
+      }
       if (p.isBot && ev.payload.amount >= 100) this._showSpeechBubble(p.id, 'Ối đau ví quá! 😱');
+    } else if (ev.type === 'SENT_TO_JAIL') {
+      this._triggerBoardShake(true);
+    } else if (ev.type === 'PLAYER_BANKRUPT') {
+      this._triggerBoardShake(true);
+    } else if (ev.type === 'GAME_OVER') {
+      this._spawnConfetti('grand');
     }
   }
 

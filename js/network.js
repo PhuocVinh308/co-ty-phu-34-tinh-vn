@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { GAME_CONFIG, PHASES } from './data.js?v=20';
-import { GameRoomController } from './engine.js?v=34';
+import { GameRoomController } from './engine.js?v=35';
 
 const ICE_CONFIG = {
   iceServers: [
@@ -106,7 +106,13 @@ export class P2PNetworkManager {
     }
 
     for (const hp of humanPlayers) {
-      this.engine.addPlayer({ id: hp.id, name: hp.name, colorId: hp.colorId, isBot: false });
+      this.engine.addPlayer({
+        id: hp.id,
+        name: hp.name,
+        colorId: hp.colorId,
+        isBot: false,
+        customTokenImage: hp.customTokenImage || null,
+      });
     }
     for (let i = 0; i < botCount; i++) {
       this.engine.dispatchAction(this.myPlayerId, { type: 'ADD_BOT' });
@@ -122,7 +128,7 @@ export class P2PNetworkManager {
   // TẠO PHÒNG WEBRTC (HOST)
   // --------------------------------------------------------------------------
 
-  async createOnlineRoom({ name, colorId }) {
+  async createOnlineRoom({ name, colorId, customTokenImage = null }) {
     this.disconnect();
     if (typeof window.Peer === 'undefined') {
       this.onError('Chưa tải được thư viện PeerJS. Vui lòng kiểm tra kết nối mạng.');
@@ -134,7 +140,7 @@ export class P2PNetworkManager {
     this._intentionalClose = false;
     this.roomCode = generateRoomCode();
     this.myPlayerId = generatePlayerId();
-    this.myProfile = { name, colorId };
+    this.myProfile = { name, colorId, customTokenImage };
 
     this.onStatus({ connected: false, role: 'HOST', label: `Đang khởi tạo phòng ${this.roomCode}...` });
 
@@ -153,7 +159,7 @@ export class P2PNetworkManager {
           mode: 'online',
           onStateChange: (snapshot) => this._onHostStateUpdate(snapshot),
         });
-        this.engine.addPlayer({ id: this.myPlayerId, name, colorId, isBot: false });
+        this.engine.addPlayer({ id: this.myPlayerId, name, colorId, isBot: false, customTokenImage });
         this._bindHostPeerEvents(peer);
         this._bindVoiceCallHandler(peer);
         this.onStatus({
@@ -220,6 +226,7 @@ export class P2PNetworkManager {
         name: msg.name,
         colorId: msg.colorId,
         isBot: false,
+        customTokenImage: msg.customTokenImage || null,
       });
       if (!res.ok) {
         conn.send({ type: 'ACTION_ERROR', error: res.error });
@@ -272,7 +279,7 @@ export class P2PNetworkManager {
   // VÀO PHÒNG WEBRTC (GUEST)
   // --------------------------------------------------------------------------
 
-  async joinOnlineRoom({ roomCode, name, colorId, epoch = 0 }) {
+  async joinOnlineRoom({ roomCode, name, colorId, customTokenImage = null, epoch = 0 }) {
     this.disconnect();
     if (typeof window.Peer === 'undefined') {
       this.onError('Chưa tải được thư viện PeerJS. Vui lòng kiểm tra kết nối mạng.');
@@ -290,7 +297,7 @@ export class P2PNetworkManager {
     this._intentionalClose = false;
     this.roomCode = code;
     this.myPlayerId = generatePlayerId();
-    this.myProfile = { name, colorId };
+    this.myProfile = { name, colorId, customTokenImage };
 
     this.onStatus({ connected: false, role: 'GUEST', label: `Đang kết nối phòng ${code}...` });
 
@@ -369,6 +376,7 @@ export class P2PNetworkManager {
           playerId: this.myPlayerId,
           name: this.myProfile.name,
           colorId: this.myProfile.colorId,
+          customTokenImage: this.myProfile.customTokenImage || null,
         });
       }
 

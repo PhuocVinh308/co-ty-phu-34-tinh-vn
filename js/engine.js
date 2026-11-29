@@ -173,7 +173,7 @@ export class GameRoomController {
   // QUẢN LÝ NGƯỜI CHƠI TRONG SẢNH
   // --------------------------------------------------------------------------
 
-  addPlayer({ id, name, colorId, isBot = false }) {
+  addPlayer({ id, name, colorId, isBot = false, customTokenImage = null }) {
     if (this.state.phase !== PHASES.WAITING_LOBBY) {
       return { ok: false, error: 'Trận đấu đã bắt đầu.' };
     }
@@ -192,13 +192,20 @@ export class GameRoomController {
       token = TOKEN_OPTIONS.find((t) => !usedColors.has(t.color)) || TOKEN_OPTIONS[0];
     }
 
+    const safeCustomImg =
+      typeof customTokenImage === 'string' &&
+      customTokenImage.startsWith('data:image/') &&
+      customTokenImage.length <= 80000
+        ? customTokenImage
+        : null;
+
     this.state.players[id] = {
       id,
       name: (name || 'Người chơi').trim().slice(0, 18),
       color: token.color,
       colorId: token.id,
       icon: token.icon,
-      tokenImage: token.image || null,
+      tokenImage: safeCustomImg || token.image || null,
       money: this.state.settings?.startingMoney ?? GAME_CONFIG.STARTING_MONEY,
       position: 0,
       lapsCompleted: 0,

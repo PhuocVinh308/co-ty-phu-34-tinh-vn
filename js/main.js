@@ -4,10 +4,11 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=20';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=34';
+import { P2PNetworkManager } from './network.js?v=35';
 import { GameUI } from './ui.js?v=34';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
+let customTokenDataUrl = null;
 let lastAudioSeq = 0;
 
 function showToast(msg, type = 'info') {
@@ -395,7 +396,11 @@ function initLobbyUI() {
     const btn = document.getElementById('btn-create-room');
     btn.disabled = true;
     btn.textContent = 'Đang tạo phòng WebRTC...';
-    const ok = await net.createOnlineRoom({ name: getPlayerName(), colorId: selectedColorId });
+    const ok = await net.createOnlineRoom({
+      name: getPlayerName(),
+      colorId: selectedColorId,
+      customTokenImage: customTokenDataUrl,
+    });
     btn.disabled = false;
     btn.textContent = '🌐 Tạo phòng WebRTC';
     if (ok) {
@@ -415,7 +420,12 @@ function initLobbyUI() {
     const btn = document.getElementById('btn-join-room');
     btn.disabled = true;
     btn.textContent = 'Đang kết nối...';
-    await net.joinOnlineRoom({ roomCode: code, name: getPlayerName(), colorId: selectedColorId });
+    await net.joinOnlineRoom({
+      roomCode: code,
+      name: getPlayerName(),
+      colorId: selectedColorId,
+      customTokenImage: customTokenDataUrl,
+    });
     btn.disabled = false;
     btn.textContent = '🔗 Vào phòng';
   });
@@ -434,6 +444,7 @@ function initLobbyUI() {
         id: `local_p_${i + 1}`,
         name: i === 0 ? mainName : `Người chơi ${i + 1}`,
         colorId: col,
+        customTokenImage: i === 0 ? customTokenDataUrl : null,
       });
     }
     if (humanPlayers.length + botsCount < 2) {
@@ -618,4 +629,206 @@ function initLobbyUI() {
   }, 2000);
 }
 
+function initCustomCharacterCreator() {
+  const modal = document.getElementById('custom-char-modal');
+  const canvas = document.getElementById('custom-char-canvas');
+  if (!modal || !canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  const EMOJIS = ['😎', '🤠', '🦁', '🐯', '🐼', '🦊', '🐸', '🐱', '🐶', '🤖', '👽', '🥷', '🧙', '🚀'];
+  const HATS = [
+    { id: '', label: 'Không' },
+    { id: '👑', label: '👑 Vương miện' },
+    { id: '🎩', label: '🎩 Mũ ảo thuật' },
+    { id: '🎓', label: '🎓 Cử nhân' },
+    { id: '🎀', label: '🎀 Nơ' },
+    { id: '⚡', label: '⚡ Sét' },
+    { id: '🔥', label: '🔥 Lửa' },
+  ];
+
+  let draftColorId = selectedColorId;
+  let draftEmoji = '😎';
+  let draftHat = '👑';
+  let uploadedImg = null;
+
+  const drawPreview = () => {
+    const token = TOKEN_OPTIONS.find((t) => t.id === draftColorId) || TOKEN_OPTIONS[0];
+    ctx.clearRect(0, 0, 160, 160);
+
+    // 1. Bóng mềm dưới chân đế 3D
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(80, 140, 52, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Chân đế tròn 3D bóng theo màu quân cờ
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.ellipse(80, 134, 50, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = token.color;
+    ctx.beginPath();
+    ctx.ellipse(80, 127, 50, 15, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Viền sáng trên mặt đế
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(80, 126, 46, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. Thân nhân vật (Ảnh upload cắt tròn trong huy hiệu HOẶC Emoji 3D)
+    if (uploadedImg) {
+      const cx = 80, cy = 74, r = 46;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = token.color;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.clip();
+      const scale = Math.max((r * 2) / uploadedImg.width, (r * 2) / uploadedImg.height);
+      const dw = uploadedImg.width * scale;
+      const dh = uploadedImg.height * scale;
+      ctx.drawImage(uploadedImg, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.font = '74px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(draftEmoji, 80, 86);
+      if (draftHat) {
+        ctx.font = '38px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+        ctx.fillText(draftHat, 80, 32);
+      }
+      ctx.restore();
+    }
+  };
+
+  const renderSelectors = () => {
+    const baseWrap = document.getElementById('custom-base-colors');
+    if (baseWrap) {
+      baseWrap.innerHTML = TOKEN_OPTIONS.map(
+        (t) => `<button type="button" data-cb="${t.id}" class="w-8 h-8 rounded-full border-2 transition ${
+          draftColorId === t.id ? 'border-white scale-115 ring-2 ring-amber-400' : 'border-slate-700 opacity-75'
+        }" style="background:${t.color}" title="${t.name}"></button>`
+      ).join('');
+      baseWrap.querySelectorAll('[data-cb]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draftColorId = b.dataset.cb;
+          renderSelectors();
+          drawPreview();
+        });
+      });
+    }
+
+    const emojiWrap = document.getElementById('custom-emoji-grid');
+    if (emojiWrap) {
+      emojiWrap.innerHTML = EMOJIS.map(
+        (em) => `<button type="button" data-ce="${em}" class="h-9 rounded-lg text-lg flex items-center justify-center border transition ${
+          draftEmoji === em ? 'bg-fuchsia-600/40 border-fuchsia-400 scale-105' : 'bg-slate-800 border-slate-700 hover:bg-slate-700'
+        }">${em}</button>`
+      ).join('');
+      emojiWrap.querySelectorAll('[data-ce]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draftEmoji = b.dataset.ce;
+          uploadedImg = null;
+          document.getElementById('btn-reset-upload')?.classList.add('hidden');
+          renderSelectors();
+          drawPreview();
+        });
+      });
+    }
+
+    const hatWrap = document.getElementById('custom-hat-grid');
+    if (hatWrap) {
+      hatWrap.innerHTML = HATS.map(
+        (h) => `<button type="button" data-ch="${h.id}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+          draftHat === h.id ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-800 text-slate-300 border-slate-700'
+        }">${h.label}</button>`
+      ).join('');
+      hatWrap.querySelectorAll('[data-ch]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draftHat = b.dataset.ch;
+          renderSelectors();
+          drawPreview();
+        });
+      });
+    }
+  };
+
+  document.getElementById('custom-char-file')?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        uploadedImg = img;
+        document.getElementById('btn-reset-upload')?.classList.remove('hidden');
+        drawPreview();
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('btn-reset-upload')?.addEventListener('click', () => {
+    uploadedImg = null;
+    document.getElementById('custom-char-file').value = '';
+    document.getElementById('btn-reset-upload')?.classList.add('hidden');
+    drawPreview();
+  });
+
+  document.getElementById('btn-open-custom-char')?.addEventListener('click', () => {
+    sound.click();
+    draftColorId = selectedColorId;
+    modal.classList.remove('hidden');
+    renderSelectors();
+    drawPreview();
+  });
+
+  document.getElementById('btn-close-custom-char')?.addEventListener('click', () => {
+    modal.classList.add('hidden');
+  });
+
+  document.getElementById('btn-save-custom-char')?.addEventListener('click', () => {
+    sound.click();
+    // Xuất gọn 128x128 PNG/WebP nhẹ (<25KB) để đồng bộ nhanh qua WebRTC P2P
+    const out = document.createElement('canvas');
+    out.width = 128;
+    out.height = 128;
+    out.getContext('2d').drawImage(canvas, 0, 0, 128, 128);
+    customTokenDataUrl = out.toDataURL('image/webp', 0.85);
+    selectedColorId = draftColorId;
+
+    const banner = document.getElementById('custom-char-active-banner');
+    const thumb = document.getElementById('custom-char-thumb');
+    if (thumb) thumb.src = customTokenDataUrl;
+    if (banner) banner.classList.remove('hidden');
+
+    modal.classList.add('hidden');
+    showToast('Đã lưu Nhân Vật Custom! Cả phòng sẽ thấy quân cờ này ✨', 'success');
+  });
+
+  document.getElementById('btn-clear-custom-char')?.addEventListener('click', () => {
+    customTokenDataUrl = null;
+    document.getElementById('custom-char-active-banner')?.classList.add('hidden');
+    showToast('Đã quay về quân cờ 3D mặc định.', 'info');
+  });
+}
+
 initLobbyUI();
+initCustomCharacterCreator();

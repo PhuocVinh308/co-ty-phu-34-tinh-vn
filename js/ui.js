@@ -178,9 +178,7 @@ export class GameUI {
         el.classList.add('tile-chance');
         el.innerHTML = `
           <div class="tile-body justify-center gap-1">
-            <div class="mini-card-tile chance">
-              <div class="text-sm sm:text-base leading-none drop-shadow">❓</div>
-            </div>
+            <div class="mini-card-tile chance"></div>
             <div class="text-[8.5px] font-black text-amber-900 uppercase tracking-tight leading-none">Cơ Hội</div>
           </div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
@@ -189,9 +187,7 @@ export class GameUI {
         el.classList.add('tile-chest');
         el.innerHTML = `
           <div class="tile-body justify-center gap-1">
-            <div class="mini-card-tile chest">
-              <div class="text-sm sm:text-base leading-none drop-shadow">🎁</div>
-            </div>
+            <div class="mini-card-tile chest"></div>
             <div class="text-[8.5px] font-black text-emerald-900 uppercase tracking-tight leading-none">Khí Vận</div>
           </div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
@@ -1305,40 +1301,48 @@ export class GameUI {
         <div class="card-sunburst ${deckKey}"></div>
         ${sparkles}
         <div class="card-3d-inner">
-          <!-- MẶT SAU THẺ BÀI (HIỆN LÚC MỚI RÚT) -->
+          <!-- MẶT SAU THẺ BÀI SƠN MÀI CAO CẤP (HIỆN LÚC MỚI RÚT) -->
           <div class="card-face card-face-back ${deckKey}">
             <div class="card-back-frame">
-              <div class="text-6xl drop-shadow-lg">${isChance ? '❓' : '🎁'}</div>
-              <div class="text-xl font-black tracking-widest text-white drop-shadow">${isChance ? 'CƠ HỘI' : 'KHÍ VẬN'}</div>
-              <div class="text-[11px] font-bold uppercase tracking-widest text-white/80">Đang lật thẻ...</div>
+              <div class="px-4 py-1 rounded-full bg-slate-950/75 border border-amber-300/80 text-amber-200 text-sm font-black tracking-widest shadow-lg">
+                ${isChance ? 'THẺ CƠ HỘI' : 'THẺ KHÍ VẬN'}
+              </div>
+              <div class="text-[10px] font-bold uppercase tracking-widest text-white/90 drop-shadow">Đang lật thẻ...</div>
             </div>
           </div>
 
-          <!-- MẶT TRƯỚC THẺ BÀI (HIỆN SAU KHI LẬT 180°) -->
-          <div class="card-face card-face-front border-2 ${
-            isChance ? 'bg-gradient-to-b from-amber-950 to-slate-950 border-amber-400' : 'bg-gradient-to-b from-emerald-950 to-slate-950 border-emerald-400'
-          }">
-            <div class="p-4 text-center ${isChance ? 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950' : 'bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950'}">
-              <div class="text-3xl mb-0.5">${isChance ? '❓' : '🎁'}</div>
-              <div class="text-xs font-black uppercase tracking-widest">${isChance ? 'THẺ CƠ HỘI' : 'THẺ KHÍ VẬN'}</div>
+          <!-- MẶT TRƯỚC THẺ BÀI GIẤY MỸ THUẬT VIỀN VÀNG (HIỆN SAU KHI LẬT 180°) -->
+          <div class="card-face card-face-front">
+            <div class="card-front-banner ${deckKey}">
+              <span class="px-3.5 py-1 rounded-full bg-slate-950/75 border border-amber-300/80 text-amber-200 text-[11px] font-black uppercase tracking-widest shadow">
+                ${isChance ? '✦ THẺ CƠ HỘI ✦' : '✦ THẺ KHÍ VẬN ✦'}
+              </span>
             </div>
 
-            <div class="p-5 text-center space-y-3 my-auto">
-              <div class="inline-block px-3 py-1 rounded-full border text-xs font-black ${badge.cls}">
+            <div class="p-5 text-center space-y-2.5 my-auto">
+              <div class="inline-block px-3.5 py-1 rounded-full border text-xs font-black shadow-sm ${
+                card.action === 'COLLECT' || card.action === 'COLLECT_ALL' || card.action === 'JAIL_CARD'
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-400'
+                  : card.action === 'PAY' || card.action === 'PAY_ALL' || card.action === 'GO_TO_JAIL' || card.action === 'REPAIR'
+                  ? 'bg-rose-100 text-rose-800 border-rose-400'
+                  : 'bg-amber-100 text-amber-900 border-amber-400'
+              }">
                 ${esc(badge.label)}
               </div>
-              <div class="text-lg font-black text-white leading-snug">${esc(card.title)}</div>
-              <p class="text-sm text-slate-200 leading-relaxed">${esc(card.text)}</p>
-              <div class="text-xs text-slate-400 pt-1">Người rút: <strong class="text-white">${esc(p.name)}</strong></div>
+              <div class="text-lg font-black text-slate-900 leading-snug">${esc(card.title)}</div>
+              <p class="text-[13px] text-slate-700 leading-relaxed font-medium">${esc(card.text)}</p>
+              <div class="text-[11px] text-slate-500 pt-1">Người rút: <strong class="text-slate-900">${esc(p.name)}</strong></div>
             </div>
 
             <div class="p-4 pt-0">
               ${
                 canAct
                   ? `<button id="btn-ack-card" class="w-full py-3 rounded-xl font-black text-sm shadow-lg transition transform active:scale-95 ${
-                      isChance ? 'bg-amber-400 hover:bg-amber-300 text-slate-950' : 'bg-emerald-400 hover:bg-emerald-300 text-slate-950'
+                      isChance
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white'
+                        : 'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white'
                     }">✨ Xác nhận &amp; Thực hiện</button>`
-                  : `<div class="text-center text-xs text-amber-300 py-2 font-semibold">Đang chờ ${esc(p.name)} xác nhận thẻ...</div>`
+                  : `<div class="text-center text-xs text-amber-800 py-2 font-bold">Đang chờ ${esc(p.name)} xác nhận thẻ...</div>`
               }
             </div>
           </div>

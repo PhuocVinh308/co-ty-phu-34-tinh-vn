@@ -17,7 +17,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <!-- Custom Board CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=17" />
+  <link rel="stylesheet" href="./css/style.css?v=19" />
 </head>
 <body class="antialiased selection:bg-amber-500/30">
 
@@ -287,14 +287,10 @@
               <img src="./assets/board_center_map.jpg" alt="Bản đồ Việt Nam" class="w-full h-full object-cover" onerror="this.style.display='none'" />
             </div>
 
-            <!-- Hàng trên trung tâm: Tiêu đề + 2 xấp thẻ bài xéo kiểu Monopoly -->
+            <!-- Hàng trên trung tâm: Tiêu đề + 2 xấp thẻ bài sơn mài xéo kiểu Monopoly -->
             <div class="relative z-10 flex items-start justify-between gap-2 px-1">
               <div class="deck-stack deck-stack-chance" title="Xấp 16 thẻ Cơ Hội (bốc ngẫu nhiên)">
-                <span class="deck-corner-pip tl">❓</span>
-                <span class="deck-corner-pip br">❓</span>
-                <div class="text-xl leading-none drop-shadow">❓</div>
-                <div class="text-[11px] font-black tracking-wider mt-0.5">CƠ HỘI</div>
-                <div class="text-[8.5px] font-bold opacity-85">16 thẻ ngẫu nhiên</div>
+                <div class="deck-label-pill">CƠ HỘI</div>
               </div>
 
               <div class="text-center flex-1 pt-1">
@@ -304,11 +300,7 @@
               </div>
 
               <div class="deck-stack deck-stack-chest" title="Xấp 16 thẻ Khí Vận (bốc ngẫu nhiên)">
-                <span class="deck-corner-pip tl">🎁</span>
-                <span class="deck-corner-pip br">🎁</span>
-                <div class="text-xl leading-none drop-shadow">🎁</div>
-                <div class="text-[11px] font-black tracking-wider mt-0.5">KHÍ VẬN</div>
-                <div class="text-[8.5px] font-bold opacity-90">16 thẻ ngẫu nhiên</div>
+                <div class="deck-label-pill">KHÍ VẬN</div>
               </div>
             </div>
 
@@ -370,6 +362,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=18"></script>
+  <script type="module" src="./js/main.js?v=19"></script>
 </body>
 </html>

@@ -471,20 +471,15 @@ export class GameUI {
 
   _renderTileBuildings(houses) {
     if (!houses || houses <= 0) return '';
-    if (houses === 5) {
-      return `
-        <div class="buildings-container" title="1 Tổ hợp Trung tâm Thương mại">
-          <div class="hotel-3d"></div>
-        </div>
-      `;
-    }
-    let housesHtml = '';
-    for (let i = 1; i <= houses; i++) {
-      housesHtml += `<div class="house-3d house-floor-${houses}"></div>`;
-    }
+    const lvl = Math.min(5, Math.max(1, houses));
+    const title = lvl === 5 ? '1 Tổ hợp Trung tâm Thương mại (Cấp 5)' : `${lvl} Chi nhánh (Cấp ${lvl})`;
+    const badge = lvl === 5 ? '👑' : `C${lvl}`;
     return `
-      <div class="buildings-container" title="${houses} Chi nhánh (${houses} lầu)">
-        ${housesHtml}
+      <div class="buildings-container" title="${title}">
+        <div class="building-3d-wrap building-lvl-${lvl}">
+          <img src="./assets/buildings/level_${lvl}.png" alt="${title}" class="building-3d-img" />
+          <span class="building-lvl-badge">${badge}</span>
+        </div>
       </div>
     `;
   }

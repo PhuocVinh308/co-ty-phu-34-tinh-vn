@@ -2,6 +2,7 @@
 // UI RENDERER: BÀN CỜ 12x12, MODALS TỰ ĐỘNG THEO PHASE, TITLE DEED & TRADE
 // ============================================================================
 
+import { sound } from './audio.js?v=27';
 import {
   GAME_CONFIG,
   PHASES,
@@ -1440,6 +1441,20 @@ export class GameUI {
     host.classList.remove('hidden');
     host.innerHTML = `
       <div id="card-reveal-stage" class="card-reveal-stage">
+        <!-- Giai đoạn 1: Xào bài sơn mài -->
+        <div class="shuffle-deck-overlay">
+          <div class="shuffle-pile">
+            <div class="shuffle-card ${deckKey}"></div>
+            <div class="shuffle-card ${deckKey}"></div>
+            <div class="shuffle-card ${deckKey}"></div>
+            <div class="shuffle-card ${deckKey}"></div>
+            <div class="shuffle-card ${deckKey}"></div>
+          </div>
+          <div class="mt-4 px-4 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/70 text-amber-300 text-xs font-black tracking-wider shadow-xl animate-pulse">
+            🃏 Đang xào &amp; bốc thẻ ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
+          </div>
+        </div>
+
         <div class="card-sunburst ${deckKey}"></div>
         ${sparkles}
         <div class="card-3d-inner">
@@ -1492,12 +1507,20 @@ export class GameUI {
       </div>
     `;
 
-    // Kích hoạt hiệu ứng lật 3D 180° sau 260ms để người chơi thấy rõ mặt sau rồi mở bung hào quang
+    // 3 giai đoạn: Xào bài (0-900ms) -> Bốc 1 lá bay lên (900ms) -> Lật 3D 180° bung hào quang (1250ms)
+    sound.cardShuffle();
     requestAnimationFrame(() => {
       setTimeout(() => {
         const stage = document.getElementById('card-reveal-stage');
-        if (stage) stage.classList.add('is-flipped');
-      }, 260);
+        if (stage) stage.classList.add('is-dealt');
+      }, 900);
+      setTimeout(() => {
+        const stage = document.getElementById('card-reveal-stage');
+        if (stage) {
+          stage.classList.add('is-flipped');
+          sound.cardFlip();
+        }
+      }, 1260);
     });
 
     host.querySelector('#btn-ack-card')?.addEventListener('click', () => {

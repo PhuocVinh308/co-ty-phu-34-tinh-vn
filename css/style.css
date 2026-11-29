@@ -939,6 +939,79 @@ body {
   justify-content: center;
 }
 
+/* Giai đoạn 1: Xào bài (5 lá sơn mài tách trái/phải đan xen nhau) */
+.shuffle-deck-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 6;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.card-reveal-stage.is-dealt .shuffle-deck-overlay {
+  opacity: 0;
+  transform: scale(0.82);
+  pointer-events: none;
+}
+
+.shuffle-pile {
+  position: relative;
+  width: 210px;
+  height: 280px;
+}
+
+.shuffle-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  border: 2.5px solid #fde047;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+}
+
+.shuffle-card.chance {
+  background-image: linear-gradient(to top, rgba(69, 26, 3, 0.6), transparent 60%), url('../assets/card_chance.jpg');
+}
+
+.shuffle-card.chest {
+  background-image: linear-gradient(to top, rgba(6, 78, 59, 0.6), transparent 60%), url('../assets/card_chest.jpg');
+}
+
+.shuffle-card:nth-child(1) { animation: riffleLeft 0.34s ease-in-out 3; }
+.shuffle-card:nth-child(2) { animation: riffleRight 0.34s ease-in-out 0.08s 3; }
+.shuffle-card:nth-child(3) { animation: riffleLeft 0.34s ease-in-out 0.16s 3; }
+.shuffle-card:nth-child(4) { animation: riffleRight 0.34s ease-in-out 0.22s 3; }
+.shuffle-card:nth-child(5) { animation: rifflePop 0.34s ease-in-out 0.12s 3; }
+
+@keyframes riffleLeft {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(-68px) rotate(-14deg); }
+}
+
+@keyframes riffleRight {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  50% { transform: translateX(68px) rotate(14deg); }
+}
+
+@keyframes rifflePop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-16px) scale(1.04); }
+}
+
+.card-reveal-stage:not(.is-dealt) .card-3d-inner {
+  opacity: 0;
+  transform: translateY(36px) scale(0.72);
+  pointer-events: none;
+}
+
+.card-reveal-stage.is-dealt .card-3d-inner {
+  opacity: 1;
+}
+
 .card-sunburst {
   position: absolute;
   width: 440px;

@@ -84,6 +84,12 @@ class SoundManager {
     this._tone(240, 0.16, 'sawtooth', 0.08, 0.1, 180);
   }
 
+  cardShuffle() {
+    for (let i = 0; i < 7; i++) {
+      this._tone(320 + i * 35, 0.04, 'triangle', 0.07, i * 0.11, 240);
+    }
+  }
+
   cardFlip() {
     this._tone(480, 0.07, 'sine', 0.1, 0, 760);
     this._tone(760, 0.12, 'triangle', 0.1, 0.06, 620);

@@ -446,11 +446,13 @@ export class GameUI {
         }
       }
 
-      // Mô hình Nhà Lầu 3D nổi khối (chỉ re-render khi số tầng thay đổi để giữ mượt hiệu ứng buildingDrop)
+      // Mô hình Nhà 3D đồng bộ màu quân cờ chủ sở hữu (chỉ re-render khi số tầng hoặc chủ đổi)
+      const owner = prop.ownerId ? st.players[prop.ownerId] : null;
+      const bKey = `${prop.houses}_${owner?.colorId || 'none'}`;
       const bWrap = el.querySelector(`[data-buildings="${tile.id}"]`);
-      if (bWrap && bWrap.dataset.renderedHouses !== String(prop.houses)) {
-        bWrap.dataset.renderedHouses = String(prop.houses);
-        bWrap.innerHTML = this._renderTileBuildings(prop.houses);
+      if (bWrap && bWrap.dataset.renderedHouses !== bKey) {
+        bWrap.dataset.renderedHouses = bKey;
+        bWrap.innerHTML = this._renderTileBuildings(prop.houses, owner);
       }
 
       // Giá hoặc tiền thuê (luôn hiển thị đủ 3 chữ số với tabular-nums)
@@ -469,15 +471,17 @@ export class GameUI {
     }
   }
 
-  _renderTileBuildings(houses) {
+  _renderTileBuildings(houses, owner = null) {
     if (!houses || houses <= 0) return '';
     const lvl = Math.min(5, Math.max(1, houses));
-    const title = lvl === 5 ? '1 Tổ hợp Trung tâm Thương mại (Cấp 5)' : `${lvl} Chi nhánh (Cấp ${lvl})`;
+    const colorId = owner?.colorId || 'red';
+    const ownerColor = owner?.color || '#e11d48';
+    const title = lvl === 5 ? `1 Tổ hợp (${owner?.name || ''})` : `${lvl} Chi nhánh (${owner?.name || ''})`;
     const badge = lvl === 5 ? '👑' : `C${lvl}`;
     return `
-      <div class="buildings-container" title="${title}">
-        <div class="building-3d-wrap building-lvl-${lvl}">
-          <img src="./assets/buildings/level_${lvl}.png" alt="${title}" class="building-3d-img" />
+      <div class="buildings-container" title="${esc(title)}">
+        <div class="building-3d-wrap building-lvl-${lvl} building-color-${colorId}" style="--b-owner-color:${ownerColor}">
+          <img src="./assets/buildings/level_${lvl}.png" alt="${esc(title)}" class="building-3d-img" />
           <span class="building-lvl-badge">${badge}</span>
         </div>
       </div>

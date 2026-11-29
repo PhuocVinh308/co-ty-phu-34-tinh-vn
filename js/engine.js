@@ -12,7 +12,7 @@ import {
   CARD_MAP,
   TOKEN_OPTIONS,
   formatMoney,
-} from './data.js?v=14';
+} from './data.js?v=20';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -359,7 +359,7 @@ export class GameRoomController {
     }
     const s = this.state.settings;
     if (partial.startingMoney !== undefined) {
-      s.startingMoney = Math.max(500, Math.min(50000, Number(partial.startingMoney) || 2500));
+      s.startingMoney = Math.max(100, Math.min(50000, Number(partial.startingMoney) || 500));
       for (const p of Object.values(this.state.players)) {
         p.money = s.startingMoney;
       }

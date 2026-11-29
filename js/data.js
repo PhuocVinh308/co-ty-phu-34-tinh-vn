@@ -3,7 +3,7 @@
 // ============================================================================
 
 export const GAME_CONFIG = {
-  STARTING_MONEY: 2500,
+  STARTING_MONEY: 500,
   GO_SALARY: 200,
   BAIL_COST: 100,
   MAX_JAIL_TURNS: 3,

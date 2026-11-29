@@ -2,9 +2,9 @@
 // MAIN BOOTSTRAPPER - LOBBY, URL INVITE, AUDIO HOOKS & GAME LOOP
 // ============================================================================
 
-import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=14';
+import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=20';
 import { sound } from './audio.js?v=14';
-import { P2PNetworkManager } from './network.js?v=18';
+import { P2PNetworkManager } from './network.js?v=20';
 import { GameUI } from './ui.js?v=19';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
@@ -143,7 +143,7 @@ function renderScreenForState(state) {
 function readLobbySettings() {
   const auctionVal = Number(document.getElementById('cfg-auction')?.value ?? 10);
   return {
-    startingMoney: Number(document.getElementById('cfg-starting-money')?.value || 2500),
+    startingMoney: Number(document.getElementById('cfg-starting-money')?.value || 500),
     goSalary: Number(document.getElementById('cfg-go-salary')?.value || 200),
     bailCost: Number(document.getElementById('cfg-bail-cost')?.value || 100),
     buildRule: document.getElementById('cfg-build-rule')?.value || 'vn_traditional',
@@ -168,7 +168,7 @@ function renderWaitingRoom(state) {
     summaryEl.innerHTML = `
       <div class="font-black text-amber-400 uppercase tracking-wider text-[10.5px] mb-1.5">⚙️ Cấu hình phòng hiện tại</div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-        <div>💰 Vốn: <strong class="text-amber-300">${formatMoney(s.startingMoney || 2500)}</strong></div>
+        <div>💰 Vốn: <strong class="text-amber-300">${formatMoney(s.startingMoney || 500)}</strong></div>
         <div>🏁 Xuất phát: <strong class="text-emerald-300">+${formatMoney(s.goSalary || 200)}</strong></div>
         <div>💸 Thuê: <strong class="text-white">${s.rentMultiplier || 1}x</strong></div>
         <div>🏗️ Xây nhà: <strong class="text-white">${ruleNames[s.buildRule] || 'Truyền thống VN'}</strong></div>
@@ -199,7 +199,7 @@ function renderWaitingRoom(state) {
                   ${pid === state.hostId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 font-black">HOST</span>' : ''}
                   ${p.isBot ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-300 font-black">BOT AI</span>' : ''}
                 </div>
-                <div class="text-xs text-slate-400">Vốn khởi điểm: ${formatMoney(state.settings?.startingMoney || 2500)}</div>
+                <div class="text-xs text-slate-400">Vốn khởi điểm: ${formatMoney(state.settings?.startingMoney || 500)}</div>
               </div>
             </div>
             ${

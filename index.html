@@ -105,9 +105,10 @@
             <div>
               <label class="text-[10.5px] text-slate-400 block mb-0.5">💰 Vốn khởi điểm</label>
               <select id="cfg-starting-money" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-amber-300 font-bold">
+                <option value="500" selected>500 tỷ (Mặc định)</option>
+                <option value="1000">1.000 tỷ</option>
                 <option value="1500">1.500 tỷ</option>
-                <option value="2500" selected>2.500 tỷ (Chuẩn)</option>
-                <option value="3500">3.500 tỷ</option>
+                <option value="2500">2.500 tỷ</option>
                 <option value="5000">5.000 tỷ</option>
                 <option value="10000">10.000 tỷ</option>
               </select>
@@ -163,7 +164,7 @@
           </button>
           <div class="grid grid-cols-3 gap-2 text-center text-[10px] text-slate-400 pt-1">
             <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
-              <div class="text-amber-300 font-black text-xs">2.500 tỷ</div>
+              <div class="text-amber-300 font-black text-xs">500 tỷ</div>
               <div>Vốn khởi điểm</div>
             </div>
             <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
@@ -362,6 +363,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=19"></script>
+  <script type="module" src="./js/main.js?v=20"></script>
 </body>
 </html>

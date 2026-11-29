@@ -9,7 +9,17 @@ const ICE_CONFIG = {
   iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun2.l.google.com:19302' },
+    { urls: 'stun:stun3.l.google.com:19302' },
+    { urls: 'stun:stun4.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
   ],
+  iceCandidatePoolSize: 6,
+};
+
+const PEER_OPTIONS = {
+  config: ICE_CONFIG,
+  pingInterval: 5000, // Giữ kết nối signaling server không bị rớt khi chờ bạn vào phòng
 };
 
 export function generateRoomCode() {
@@ -121,10 +131,13 @@ export class P2PNetworkManager {
 
     const peerId = hostPeerIdFor(this.roomCode, 0);
     return new Promise((resolve) => {
-      const peer = new window.Peer(peerId, { config: ICE_CONFIG });
+      const peer = new window.Peer(peerId, PEER_OPTIONS);
       this.peer = peer;
 
+      let resolved = false;
       peer.on('open', () => {
+        if (resolved) return;
+        resolved = true;
         this.engine = new GameRoomController({
           roomCode: this.roomCode,
           hostId: this.myPlayerId,
@@ -142,9 +155,19 @@ export class P2PNetworkManager {
         resolve(true);
       });
 
+      // Tự động nối lại signaling server nếu tab Host bị rớt mạng nhẹ hoặc chuyển tab
+      peer.on('disconnected', () => {
+        if (!this._intentionalClose && !peer.destroyed) {
+          try { peer.reconnect(); } catch (_) {}
+        }
+      });
+
       peer.on('error', (err) => {
-        this.onError(`Lỗi WebRTC (Host): ${err.message || err.type}`);
-        resolve(false);
+        if (!resolved) {
+          resolved = true;
+          this.onError(`Lỗi WebRTC (Host): ${err.message || err.type}`);
+          resolve(false);
+        }
       });
     });
   }
@@ -253,16 +276,46 @@ export class P2PNetworkManager {
     this.onStatus({ connected: false, role: 'GUEST', label: `Đang kết nối phòng ${code}...` });
 
     return new Promise((resolve) => {
-      const peer = new window.Peer(`ctp34vn-g-${this.myPlayerId}`, { config: ICE_CONFIG });
+      const peer = new window.Peer(`ctp34vn-g-${this.myPlayerId}`, PEER_OPTIONS);
       this.peer = peer;
+      let resolved = false;
+      let retryCount = 0;
+
+      const finish = (ok) => {
+        if (!resolved) {
+          resolved = true;
+          resolve(ok);
+        }
+      };
 
       peer.on('open', () => {
-        this._connectToHost(hostPeerIdFor(code, epoch), false, resolve);
+        this._connectToHost(hostPeerIdFor(code, epoch), false, finish);
+      });
+
+      peer.on('disconnected', () => {
+        if (!this._intentionalClose && !peer.destroyed) {
+          try { peer.reconnect(); } catch (_) {}
+        }
       });
 
       peer.on('error', (err) => {
-        this.onError(`Không thể kết nối phòng ${code}: ${err.message || err.type}`);
-        resolve(false);
+        if (err.type === 'peer-unavailable' && retryCount < 2 && !resolved) {
+          retryCount += 1;
+          const tryEpoch = retryCount === 2 ? epoch + 1 : epoch;
+          this.onStatus({ connected: false, role: 'GUEST', label: `Đang thử lại phòng ${code} (${retryCount}/2)...` });
+          setTimeout(() => {
+            if (!this._intentionalClose && !peer.destroyed && !resolved) {
+              this._connectToHost(hostPeerIdFor(code, tryEpoch), false, finish);
+            }
+          }, 1200);
+          return;
+        }
+        const hint =
+          err.type === 'peer-unavailable'
+            ? `Không tìm thấy phòng ${code}. Hãy đảm bảo Chủ phòng vẫn đang mở tab phòng chờ (không đóng/tải lại trang) và nhập đúng mã 5 ký tự.`
+            : `Không thể kết nối phòng ${code}: ${err.message || err.type}`;
+        this.onError(hint);
+        finish(false);
       });
     });
   }
@@ -276,10 +329,10 @@ export class P2PNetworkManager {
     let opened = false;
     const openTimeout = setTimeout(() => {
       if (!opened && resolveInit) {
-        this.onError(`Hết thời gian kết nối tới phòng ${this.roomCode}. Kiểm tra lại mã phòng.`);
+        this.onError(`Hết thời gian kết nối tới phòng ${this.roomCode}. Kiểm tra lại mã phòng hoặc thử đổi sang Wi-Fi/4G khác.`);
         resolveInit(false);
       }
-    }, 9000);
+    }, 15000);
 
     conn.on('open', () => {
       opened = true;
@@ -412,7 +465,7 @@ export class P2PNetworkManager {
         try { this.peer.destroy(); } catch (_) {}
       }
 
-      const newPeer = new window.Peer(nextPeerId, { config: ICE_CONFIG });
+      const newPeer = new window.Peer(nextPeerId, PEER_OPTIONS);
       this.peer = newPeer;
       this.isHost = true;
       this.guestConns.clear();

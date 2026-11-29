@@ -1438,6 +1438,16 @@ export class GameUI {
       )
       .join('');
 
+    // 16 lá bài xòe cánh quạt hình cung cân đối (-32° -> +32°)
+    const fanCardsHtml = Array.from({ length: 16 })
+      .map((_, i) => {
+        const norm = (i - 7.5) / 7.5; // -1 .. +1
+        const rot = (norm * 32).toFixed(1);
+        const dropY = Math.round(norm * norm * 36);
+        return `<button type="button" data-pick-card="${i}" class="pick-card-btn ${deckKey}" style="--fan-rot:${rot}deg; --fan-y:${dropY}px; z-index:${i + 1};" title="Bốc lá bài #${i + 1}"></button>`;
+      })
+      .join('');
+
     host.classList.remove('hidden');
     host.innerHTML = `
       <div id="card-reveal-stage" class="card-reveal-stage">
@@ -1451,19 +1461,15 @@ export class GameUI {
             <div class="shuffle-card ${deckKey}"></div>
           </div>
           <div class="mt-4 px-4 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/70 text-amber-300 text-xs font-black tracking-wider shadow-xl animate-pulse">
-            🃏 Đang xào bộ bài ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
+            🃏 Đang xào 16 lá bài ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
           </div>
         </div>
 
-        <!-- Giai đoạn 2: Xòe 3 lá cho người chơi tự chọn bốc -->
+        <!-- Giai đoạn 2: Xòe cả 16 lá cánh quạt cho người chơi tự chọn bốc -->
         <div class="pick-fan-overlay">
-          <div class="pick-fan-row">
-            <button type="button" data-pick-card="0" class="pick-card-btn ${deckKey}" title="Bốc lá bên trái"></button>
-            <button type="button" data-pick-card="1" class="pick-card-btn ${deckKey}" title="Bốc lá ở giữa"></button>
-            <button type="button" data-pick-card="2" class="pick-card-btn ${deckKey}" title="Bốc lá bên phải"></button>
-          </div>
-          <div class="mt-3 px-4 py-1.5 rounded-full bg-slate-950/90 border border-amber-300 text-amber-200 text-xs font-black tracking-wide shadow-xl">
-            ${canAct ? '👆 Chọn 1 lá bài để bốc!' : `⏳ Đang chờ ${esc(p.name)} bốc bài...`}
+          <div class="pick-fan-row">${fanCardsHtml}</div>
+          <div class="mt-2 px-5 py-2 rounded-full bg-slate-950/90 border border-amber-300 text-amber-200 text-xs sm:text-sm font-black tracking-wide shadow-2xl">
+            ${canAct ? '👆 Chọn 1 trong 16 lá bài để bốc!' : `⏳ Đang chờ ${esc(p.name)} bốc 1 trong 16 lá...`}
           </div>
         </div>
 

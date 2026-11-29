@@ -1,0 +1,1086 @@
+/* ==========================================================================
+   CỜ TỶ PHÚ 34 TỈNH VIỆT NAM - CUSTOM BOARD & ANIMATION STYLES
+   ========================================================================== */
+
+:root {
+  --board-bg: #f6f1e3;
+  --board-border: #2c4a3e;
+  --table-bg: #0a1715;
+  --gold: #d9a441;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  background-color: #071412;
+  background-image:
+    radial-gradient(circle at 50% 48%, rgba(217, 164, 65, 0.14) 0%, rgba(16, 62, 52, 0.45) 36%, rgba(6, 20, 18, 0.92) 78%, #030908 100%),
+    repeating-linear-gradient(45deg, rgba(217, 164, 65, 0.025) 0px, rgba(217, 164, 65, 0.025) 1px, transparent 1px, transparent 28px),
+    repeating-linear-gradient(-45deg, rgba(217, 164, 65, 0.025) 0px, rgba(217, 164, 65, 0.025) 1px, transparent 1px, transparent 28px);
+  background-attachment: fixed;
+  color: #f1f5f9;
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Custom thin scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 999px;
+}
+
+/* ==========================================================================
+   12x12 CSS GRID BOARD + 2.5D ISOMETRIC VIEWPORT
+   ========================================================================== */
+
+.board-viewport {
+  perspective: 1850px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  height: 100%;
+}
+
+.board-wrapper {
+  height: min(calc(100vh - 58px), calc(100vw - 610px));
+  width: min(calc(100vh - 58px), calc(100vw - 610px));
+  max-height: calc(100vh - 58px);
+  max-width: calc(100vw - 610px);
+  aspect-ratio: 1 / 1;
+  padding: 5px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #2d4c3e 0%, #1a2f27 50%, #3a2d1b 100%);
+  box-shadow: 0 0 80px rgba(217, 164, 65, 0.16), 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 0 0 1px rgba(217, 164, 65, 0.45);
+  transform-style: preserve-3d;
+  transform-origin: center 42%;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.6s ease;
+}
+
+@media (max-width: 1279px) {
+  .board-wrapper {
+    width: min(94vw, 86vh);
+    height: min(94vw, 86vh);
+    max-width: 94vw;
+    max-height: 86vh;
+  }
+}
+
+/* Góc nhìn 2.5D Isometric cân đối: nhìn trọn đủ cả 44 ô + cạnh bàn cờ dày nổi khối 3D */
+.board-viewport.view-3d .board-wrapper {
+  transform: rotateX(24deg) scale(0.84) translateY(-28px);
+  box-shadow:
+    0 10px 0 #162922,
+    0 12px 0 rgba(217, 164, 65, 0.55),
+    0 38px 70px rgba(0, 0, 0, 0.78);
+}
+
+.monopoly-board {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) repeat(10, minmax(0, 1fr)) minmax(0, 1.32fr);
+  grid-template-rows: minmax(0, 1.25fr) repeat(10, minmax(0, 1fr)) minmax(0, 1.25fr);
+  gap: 2.5px;
+  background: #1f332c;
+  border-radius: 11px;
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.board-viewport.view-3d .player-token,
+.board-viewport.view-3d .buildings-container {
+  transform-origin: bottom center;
+}
+
+.board-viewport.view-3d .player-token {
+  transform: rotateX(-24deg) translateY(-14px) scale(1.24);
+}
+
+.board-viewport.view-3d .player-token.active-turn {
+  transform: rotateX(-24deg) translateY(-18px) scale(1.36);
+}
+
+.board-viewport.view-3d .buildings-container {
+  transform: translateX(-50%) rotateX(-24deg) translateY(-6px);
+}
+
+.board-viewport.view-3d .tile-side-left .buildings-container,
+.board-viewport.view-3d .tile-side-right .buildings-container {
+  transform: rotateX(-24deg) translateY(-6px);
+}
+
+.board-center {
+  grid-area: 2 / 2 / 12 / 12;
+  background: radial-gradient(circle at 50% 45%, #faf6eb 0%, #ebe2cb 100%);
+  color: #1e293b;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 14px;
+  overflow: hidden;
+}
+
+.vietnam-map-bg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0.24;
+}
+
+/* ==========================================================================
+   BOARD TILES (TÁCH BẠCH DẢI MÀU VÙNG, TÊN, ẢNH 3D & GIÁ TIỀN)
+   ========================================================================== */
+
+.tile,
+.board-tile {
+  background: #ffffff;
+  color: #0f172a;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  overflow: visible;
+  transform-style: preserve-3d;
+}
+
+.tile-clip {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.tile:hover {
+  transform: scale(1.06);
+  z-index: 22;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35), 0 0 0 2px #f59e0b;
+}
+
+/* Highlight cụm màu khi di chuột vào bất kỳ tỉnh nào trong vùng */
+.tile.region-highlight {
+  z-index: 16;
+  box-shadow: 0 0 0 2.5px #fbbf24, 0 0 14px rgba(251, 191, 36, 0.75);
+  filter: brightness(1.05);
+}
+
+.tile.tile-active-land {
+  box-shadow: inset 0 0 0 2px #f59e0b, 0 0 12px rgba(245, 158, 11, 0.65);
+  z-index: 12;
+}
+
+.tile.festival-active {
+  box-shadow: 0 0 0 2px #f59e0b, 0 0 14px rgba(245, 158, 11, 0.8);
+}
+
+.tile.tile-mortgaged {
+  background: #e2e8f0;
+}
+
+.tile.tile-mortgaged .tile-art {
+  filter: grayscale(1) brightness(0.65);
+}
+
+/* Dải màu vùng rõ nét trên đỉnh MỌI ô tỉnh */
+.tile-region-bar {
+  height: 13px;
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 2px;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  z-index: 3;
+}
+
+.owner-badge {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  flex-shrink: 0;
+}
+
+/* Tên tỉnh gọn gàng 1 dòng, không rớt dòng mất chữ */
+.tile-name {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #0f172a;
+  text-align: center;
+  line-height: 1.1;
+  padding: 2px 2px;
+  background: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+/* Ảnh 3D nằm trọn phần thân giữa, không đẩy tràn giá tiền */
+.tile-art {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: cover;
+  display: block;
+}
+
+/* Nhãn giá tiền luôn hiển thị đủ 3 chữ số (320t, 500t...) */
+.tile-price {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 14px;
+  line-height: 14px;
+  flex-shrink: 0;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 9.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: center;
+  padding: 0 2px;
+  letter-spacing: 0.2px;
+}
+
+/* ==========================================================================
+   NHÀ LẦU 3D NỔI KHỐI (1 -> 4 LẦU -> TỔ HỢP ĐỎ VÀNG)
+   ========================================================================== */
+
+.buildings-container {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  z-index: 18;
+  pointer-events: none;
+  transition: transform 0.5s ease;
+}
+
+.tile-side-left .buildings-container {
+  top: -8px;
+  left: auto;
+  right: -6px;
+  transform: none;
+}
+
+.tile-side-right .buildings-container {
+  top: -8px;
+  left: -6px;
+  right: auto;
+  transform: none;
+}
+
+.house-3d {
+  width: 10px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border: 1px solid #064e3b;
+  border-top: 3px solid #34d399;
+  border-radius: 2px 2px 0 0;
+  box-shadow: 2px 3px 5px rgba(0, 0, 0, 0.45);
+  position: relative;
+  animation: buildingDrop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.house-3d::after {
+  content: '';
+  position: absolute;
+  inset: 3px 2px 2px 2px;
+  background-image: radial-gradient(#fef08a 1.2px, transparent 1.2px);
+  background-size: 4px 5px;
+}
+
+.house-floor-1 { height: 12px; }
+.house-floor-2 { height: 17px; }
+.house-floor-3 { height: 22px; }
+.house-floor-4 { height: 27px; }
+
+.hotel-3d {
+  width: 22px;
+  height: 32px;
+  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+  border: 1.5px solid #fef08a;
+  border-top: 4px solid #fbbf24;
+  border-radius: 3px 3px 0 0;
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.7), 2px 4px 6px rgba(0, 0, 0, 0.5);
+  position: relative;
+  animation: buildingDrop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.hotel-3d::after {
+  content: '';
+  position: absolute;
+  inset: 4px 3px 3px 3px;
+  background-image: radial-gradient(#fef9c3 1.5px, transparent 1.5px);
+  background-size: 5px 5px;
+}
+
+@keyframes buildingDrop {
+  0%   { opacity: 0; transform: translateY(-26px) scale(1.25); }
+  70%  { opacity: 1; transform: translateY(2px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tile-body {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 2px;
+  position: relative;
+  overflow: hidden;
+}
+
+.tile-art-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  opacity: 0.95;
+}
+
+.tile-corner .tile-art-bg {
+  opacity: 0.95;
+}
+
+.tile-corner-label {
+  position: relative;
+  z-index: 3;
+  background: rgba(15, 23, 42, 0.82);
+  color: #fef3c7;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-size: clamp(7.5px, 0.78vw, 10px);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+  backdrop-filter: blur(2px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.tile-corner-sub {
+  position: relative;
+  z-index: 3;
+  background: rgba(255, 255, 255, 0.9);
+  color: #0f172a;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: clamp(6.5px, 0.65vw, 8.5px);
+  font-weight: 800;
+  margin-top: 2px;
+}
+
+/* Bằng Khoán (Title Deed) classic paper border */
+.deed-paper {
+  background: linear-gradient(180deg, #fffdf7 0%, #f6efe0 100%);
+  color: #1e293b;
+  border: 2px solid #d6c5a3;
+  box-shadow: 0 24px 55px rgba(0, 0, 0, 0.6), inset 0 0 0 4px #fffdf7, inset 0 0 0 5px rgba(180, 148, 92, 0.45);
+}
+
+.deed-stamp-mortgaged {
+  border: 3px solid #dc2626;
+  color: #dc2626;
+  transform: rotate(-8deg);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 900;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: rgba(254, 226, 226, 0.88);
+}
+
+.house-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 1.5px;
+  background: #dcfce7;
+  border: 1px solid #15803d;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.hotel-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: #fef08a;
+  border: 1.5px solid #b91c1c;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+/* Corner tiles */
+.tile-corner {
+  background: linear-gradient(145deg, #fdfaf0 0%, #ede3c9 100%);
+  padding: 4px;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.tile-corner-go {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+}
+
+.tile-corner-jail {
+  padding: 0;
+  background: #e2e8f0;
+}
+
+.jail-layout {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 30% 70%;
+  grid-template-rows: 70% 30%;
+}
+
+.jail-cell {
+  grid-column: 2;
+  grid-row: 1;
+  background: repeating-linear-gradient(
+    90deg,
+    #334155 0px,
+    #334155 3px,
+    #f97316 3px,
+    #fb923c 11px
+  );
+  border-left: 2px solid #1e293b;
+  border-bottom: 2px solid #1e293b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 2px;
+}
+
+.jail-visit-left {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-size: 7.5px;
+  font-weight: 800;
+  color: #334155;
+  letter-spacing: 0.04em;
+}
+
+.jail-visit-bottom {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 7.5px;
+  font-weight: 800;
+  color: #334155;
+  position: relative;
+}
+
+/* Special non-province tiles (kiểu thẻ bài mini xéo) */
+.tile-chance {
+  background: linear-gradient(155deg, #fffbeb 0%, #fde68a 100%);
+}
+.tile-chest {
+  background: linear-gradient(155deg, #ecfdf5 0%, #a7f3d0 100%);
+}
+.tile-tax {
+  background: linear-gradient(160deg, #fef2f2 0%, #fee2e2 100%);
+}
+
+.mini-card-tile {
+  width: 78%;
+  aspect-ratio: 1.35 / 1;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.22), 0 4px 8px rgba(0, 0, 0, 0.18);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+}
+
+.mini-card-tile.chance {
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  transform: rotate(-11deg);
+}
+
+.mini-card-tile.chest {
+  background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  transform: rotate(11deg);
+}
+
+.mini-card-tile::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border: 1px dashed rgba(255, 255, 255, 0.7);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   PLAYER TOKENS 3D MINIATURE (TÁCH NỀN TRẮNG + NỔI KHỐI 3D + MŨI TÊN LƯỢT)
+   ========================================================================== */
+
+.pawns-layer,
+.tile-tokens-grid {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0px;
+  width: max-content;
+  max-width: 120%;
+  pointer-events: none;
+  z-index: 25;
+  transform-style: preserve-3d;
+}
+
+/* Căn riêng cho 4 ô góc để không che chữ tiêu đề ở giữa */
+.tile-corner .pawns-layer,
+.tile-corner .tile-tokens-grid {
+  bottom: 2px;
+}
+
+.jail-cell .pawns-layer {
+  bottom: 2px;
+}
+
+.jail-visit-bottom .pawns-layer {
+  bottom: 1px;
+}
+
+/* Quân cờ to nổi bật, đứng trực tiếp trên mặt ô (nổi khối 3D + bóng chân đế) */
+.player-token {
+  width: 54px;
+  height: 54px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: translateY(-4px);
+  transform-style: preserve-3d;
+  z-index: 26;
+}
+
+.player-token::after {
+  content: '';
+  position: absolute;
+  bottom: 1px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.5);
+  filter: blur(2.5px);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.player-token img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.62));
+}
+
+.player-token-fallback {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
+}
+
+/* Nhãn tên + mũi tên nổi phía trên nhân vật đang tới lượt */
+.player-token.active-turn {
+  z-index: 34;
+  transform: translateY(-10px) scale(1.22);
+}
+
+.token-nameplate {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.92);
+  color: #fde047;
+  border: 1.5px solid rgba(250, 204, 21, 0.8);
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  animation: pointerBounce 0.7s infinite alternate ease-in-out;
+  z-index: 38;
+  pointer-events: none;
+}
+
+/* Bong bóng biểu cảm / tương tác ngay trên đầu nhân vật */
+.token-speech-bubble {
+  position: absolute;
+  top: -42px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #f59e0b;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 12px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  z-index: 45;
+  pointer-events: none;
+  animation: bubblePop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes bubblePop {
+  0% { opacity: 0; transform: translateX(-50%) translateY(8px) scale(0.6); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+/* Hiệu ứng số tiền / sự kiện bay lên trên ô bàn cờ */
+.floating-fx {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 50;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  animation: floatUpFade 1.5s ease-out forwards;
+}
+
+@keyframes floatUpFade {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.8); }
+  18%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(1.1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-42px) scale(0.95); }
+}
+
+/* Sóng tròn khi nhân vật nhảy chạm ô */
+.tile.tile-ping {
+  animation: tilePingPulse 0.65s ease-out;
+}
+
+@keyframes tilePingPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.9); }
+  100% { box-shadow: 0 0 0 14px rgba(250, 204, 21, 0); }
+}
+
+@keyframes pointerBounce {
+  from { transform: translateX(-50%) translateY(0); }
+  to   { transform: translateX(-50%) translateY(-4px); }
+}
+
+.player-token.pawn-hop {
+  animation: pawnHop 0.21s ease-out;
+}
+
+@keyframes pawnHop {
+  0% { transform: translateY(-4px) scale(1.12); }
+  50% { transform: translateY(-26px) scale(1.35); }
+  100% { transform: translateY(-4px) scale(1.18); }
+}
+
+/* Cho phép bấm trực tiếp vào xúc xắc để tung */
+#center-dice.can-roll-dice {
+  cursor: pointer;
+}
+#center-dice.can-roll-dice:hover .dice-scene {
+  transform: scale(1.09);
+  transition: transform 0.15s ease;
+}
+
+/* ==========================================================================
+   3D REALISTIC 6-FACED IVORY DICE (LẬP PHƯƠNG 6 MẶT THẬT + NẢY BÓNG ĐỔ)
+   ========================================================================== */
+
+.dice-scene {
+  width: 54px;
+  height: 54px;
+  perspective: 420px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dice-shadow {
+  position: absolute;
+  bottom: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.45) 0%, rgba(15, 23, 42, 0) 72%);
+  transition: transform 0.45s ease, opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.dice-scene.is-rolling .dice-shadow {
+  animation: diceShadowBounce 0.72s ease-out;
+}
+
+@keyframes diceShadowBounce {
+  0%   { transform: translateX(-50%) scale(1); opacity: 0.75; }
+  35%  { transform: translateX(-50%) scale(0.58); opacity: 0.28; }
+  75%  { transform: translateX(-50%) scale(1.08); opacity: 0.8; }
+  90%  { transform: translateX(-50%) scale(0.88); opacity: 0.55; }
+  100% { transform: translateX(-50%) scale(1); opacity: 0.75; }
+}
+
+.dice-jump-wrap {
+  width: 54px;
+  height: 54px;
+  transform-style: preserve-3d;
+}
+
+.dice-scene.is-rolling .dice-jump-wrap {
+  animation: diceArcJump 0.72s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+
+@keyframes diceArcJump {
+  0%   { transform: translateY(0) scale(1); }
+  35%  { transform: translateY(-34px) scale(1.16); }
+  72%  { transform: translateY(3px) scale(0.96); }
+  86%  { transform: translateY(-9px) scale(1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+.dice-cube {
+  width: 54px;
+  height: 54px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.18, 0.92, 0.28, 1.04);
+}
+
+.dice-face {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 30% 25%, #ffffff 0%, #f8f5ec 55%, #e2dccb 100%);
+  border: 1.5px solid #d6ceb8;
+  box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.9), inset 0 -3px 6px rgba(100, 90, 70, 0.22);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 7px;
+  gap: 2px;
+  backface-visibility: hidden;
+}
+
+.dice-face-1 { transform: rotateY(0deg) translateZ(27px); }
+.dice-face-6 { transform: rotateY(180deg) translateZ(27px); }
+.dice-face-3 { transform: rotateY(90deg) translateZ(27px); }
+.dice-face-4 { transform: rotateY(-90deg) translateZ(27px); }
+.dice-face-5 { transform: rotateX(90deg) translateZ(27px); }
+.dice-face-2 { transform: rotateX(-90deg) translateZ(27px); }
+
+.dice-pip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #334155 0%, #0f172a 70%, #020617 100%);
+  box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.8);
+  margin: auto;
+}
+
+.dice-pip.red {
+  background: radial-gradient(circle at 35% 35%, #f87171 0%, #dc2626 65%, #991b1b 100%);
+  box-shadow: inset 0 1.5px 2px rgba(127, 29, 29, 0.85), 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.dice-face-1 .dice-pip.red {
+  width: 13px;
+  height: 13px;
+}
+
+/* Card flip entrance */
+@keyframes cardFlipIn {
+  0% { transform: perspective(700px) rotateY(-85deg) scale(0.88); opacity: 0; }
+  100% { transform: perspective(700px) rotateY(0deg) scale(1); opacity: 1; }
+}
+
+.card-flip-in {
+  animation: cardFlipIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* ==========================================================================
+   HIỆU ỨNG MỞ THẺ CƠ HỘI / KHÍ VẬN 3D (LẬT MẶT SAU -> MẶT TRƯỚC + HÀO QUANG)
+   ========================================================================== */
+
+.card-reveal-stage {
+  position: relative;
+  width: 340px;
+  max-width: 92vw;
+  min-height: 410px;
+  perspective: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-sunburst {
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  z-index: 0;
+}
+
+.card-reveal-stage.is-flipped .card-sunburst {
+  opacity: 0.55;
+  transform: scale(1);
+  animation: spinSlow 14s linear infinite;
+}
+
+.card-sunburst.chance {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(251, 191, 36, 0.38) 0deg 15deg,
+    transparent 15deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, black 25%, transparent 70%);
+  mask-image: radial-gradient(circle, black 25%, transparent 70%);
+}
+
+.card-sunburst.chest {
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(52, 211, 153, 0.38) 0deg 15deg,
+    transparent 15deg 30deg
+  );
+  -webkit-mask-image: radial-gradient(circle, black 25%, transparent 70%);
+  mask-image: radial-gradient(circle, black 25%, transparent 70%);
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.card-3d-inner {
+  position: relative;
+  width: 100%;
+  min-height: 390px;
+  transform-style: preserve-3d;
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: cardDealPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 2;
+}
+
+.card-reveal-stage.is-flipped .card-3d-inner {
+  transform: rotateY(180deg);
+}
+
+@keyframes cardDealPop {
+  0% { opacity: 0; transform: translateY(45px) scale(0.65); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 28px 65px rgba(0, 0, 0, 0.7);
+}
+
+.card-face-back {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  border: 3px solid rgba(255, 255, 255, 0.45);
+}
+
+.card-face-back.chance {
+  background: radial-gradient(circle at 50% 35%, #fbbf24 0%, #d97706 58%, #78350f 100%);
+}
+
+.card-face-back.chest {
+  background: radial-gradient(circle at 50% 35%, #34d399 0%, #059669 58%, #064e3b 100%);
+}
+
+.card-back-frame {
+  width: 100%;
+  height: 100%;
+  border: 2px dashed rgba(255, 255, 255, 0.65);
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.card-face-front {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.card-sparkle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fef08a;
+  box-shadow: 0 0 10px #facc15;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+}
+
+.card-reveal-stage.is-flipped .card-sparkle {
+  animation: sparkleBurst 0.9s ease-out forwards;
+}
+
+@keyframes sparkleBurst {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.4); }
+  60% { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1.2); }
+  100% { opacity: 0; transform: translate(calc(var(--tx) * 1.4), calc(var(--ty) * 1.4)) scale(0); }
+}
+
+/* Center deck styling: 2 xấp thẻ bài xéo kiểu Monopoly bàn cờ thật */
+.deck-stack {
+  position: relative;
+  width: 124px;
+  height: 76px;
+  border-radius: 11px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    3px 4px 0 #ffffff,
+    4px 5px 0 rgba(15, 23, 42, 0.3),
+    7px 9px 0 #f1f5f9,
+    8px 10px 0 rgba(15, 23, 42, 0.25),
+    10px 14px 20px rgba(15, 23, 42, 0.35);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+}
+
+.deck-stack::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.72);
+  border-radius: 7px;
+  pointer-events: none;
+}
+
+.deck-stack-chance {
+  background: radial-gradient(circle at 30% 25%, #fde047 0%, #f59e0b 52%, #b45309 100%);
+  color: #451a03;
+  transform: rotate(-18deg) translate(8px, 12px);
+}
+
+.deck-stack-chance:hover {
+  transform: rotate(-15deg) translate(8px, 6px) scale(1.06);
+}
+
+.deck-stack-chest {
+  background: radial-gradient(circle at 30% 25%, #6ee7b7 0%, #10b981 52%, #047857 100%);
+  color: #ffffff;
+  transform: rotate(18deg) translate(-8px, 12px);
+}
+
+.deck-stack-chest:hover {
+  transform: rotate(15deg) translate(-8px, 6px) scale(1.06);
+}
+
+.deck-corner-pip {
+  position: absolute;
+  font-size: 9px;
+  opacity: 0.85;
+  line-height: 1;
+}
+.deck-corner-pip.tl { top: 7px; left: 8px; }
+.deck-corner-pip.br { bottom: 7px; right: 8px; transform: rotate(180deg); }

@@ -1,0 +1,512 @@
+// ============================================================================
+// WEBRTC P2P (PEERJS 1.5.4) - HOST-AUTHORITATIVE STAR TOPOLOGY & HOST MIGRATION
+// ============================================================================
+
+import { GAME_CONFIG, PHASES } from './data.js?v=14';
+import { GameRoomController } from './engine.js?v=14';
+
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ],
+};
+
+export function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
+function hostPeerIdFor(roomCode, epoch) {
+  return `ctp34vn-${roomCode.toUpperCase()}-e${epoch}`;
+}
+
+function generatePlayerId() {
+  return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export class P2PNetworkManager {
+  constructor({ onState = () => {}, onStatus = () => {}, onError = () => {} }) {
+    this.onState = onState;
+    this.onStatus = onStatus;
+    this.onError = onError;
+
+    this.mode = null; // 'online' | 'offline'
+    this.isHost = false;
+    this.roomCode = null;
+    this.myPlayerId = generatePlayerId();
+    this.myProfile = { name: 'Người chơi', colorId: 'red' };
+
+    this.peer = null;
+    this.engine = null;
+    this.latestState = null;
+
+    // Host: Map<peerId, { conn, playerId }>
+    this.guestConns = new Map();
+    // Guest: DataConnection to Host
+    this.hostConn = null;
+
+    this._heartbeatTimer = null;
+    this._lastHostHeardAt = 0;
+    this._migrating = false;
+    this._intentionalClose = false;
+    this._pingMs = null;
+  }
+
+  getPingMs() {
+    return this._pingMs;
+  }
+
+  // --------------------------------------------------------------------------
+  // CHẾ ĐỘ OFFLINE (PASS & PLAY / BOT)
+  // --------------------------------------------------------------------------
+
+  startOfflineRoom({ humanPlayers, botCount = 1, settings = null }) {
+    this.disconnect();
+    this.mode = 'offline';
+    this.isHost = true;
+    this.roomCode = 'LOCAL';
+    this.myPlayerId = humanPlayers[0]?.id || generatePlayerId();
+
+    this.engine = new GameRoomController({
+      roomCode: this.roomCode,
+      hostId: this.myPlayerId,
+      mode: 'offline',
+      onStateChange: (snapshot) => {
+        this.latestState = snapshot;
+        this.onState(snapshot);
+      },
+    });
+
+    if (settings) {
+      this.engine.dispatchAction(this.myPlayerId, { type: 'UPDATE_SETTINGS', payload: settings });
+    }
+
+    for (const hp of humanPlayers) {
+      this.engine.addPlayer({ id: hp.id, name: hp.name, colorId: hp.colorId, isBot: false });
+    }
+    for (let i = 0; i < botCount; i++) {
+      this.engine.dispatchAction(this.myPlayerId, { type: 'ADD_BOT' });
+    }
+
+    this.latestState = this.engine.getSnapshot();
+    this.onStatus({ connected: true, role: 'OFFLINE', label: 'Chế độ Offline (Local)' });
+    this.onState(this.latestState);
+    return this.latestState;
+  }
+
+  // --------------------------------------------------------------------------
+  // TẠO PHÒNG WEBRTC (HOST)
+  // --------------------------------------------------------------------------
+
+  async createOnlineRoom({ name, colorId }) {
+    this.disconnect();
+    if (typeof window.Peer === 'undefined') {
+      this.onError('Chưa tải được thư viện PeerJS. Vui lòng kiểm tra kết nối mạng.');
+      return false;
+    }
+
+    this.mode = 'online';
+    this.isHost = true;
+    this._intentionalClose = false;
+    this.roomCode = generateRoomCode();
+    this.myPlayerId = generatePlayerId();
+    this.myProfile = { name, colorId };
+
+    this.onStatus({ connected: false, role: 'HOST', label: `Đang khởi tạo phòng ${this.roomCode}...` });
+
+    const peerId = hostPeerIdFor(this.roomCode, 0);
+    return new Promise((resolve) => {
+      const peer = new window.Peer(peerId, { config: ICE_CONFIG });
+      this.peer = peer;
+
+      peer.on('open', () => {
+        this.engine = new GameRoomController({
+          roomCode: this.roomCode,
+          hostId: this.myPlayerId,
+          mode: 'online',
+          onStateChange: (snapshot) => this._onHostStateUpdate(snapshot),
+        });
+        this.engine.addPlayer({ id: this.myPlayerId, name, colorId, isBot: false });
+        this._bindHostPeerEvents(peer);
+        this.onStatus({
+          connected: true,
+          role: 'HOST',
+          label: `Chủ phòng • Mã: ${this.roomCode}`,
+          epoch: 0,
+        });
+        resolve(true);
+      });
+
+      peer.on('error', (err) => {
+        this.onError(`Lỗi WebRTC (Host): ${err.message || err.type}`);
+        resolve(false);
+      });
+    });
+  }
+
+  _bindHostPeerEvents(peer) {
+    peer.on('connection', (conn) => {
+      conn.on('open', () => {
+        this.guestConns.set(conn.peer, { conn, playerId: null });
+      });
+
+      conn.on('data', (msg) => {
+        this._handleHostMessage(conn, msg);
+      });
+
+      conn.on('close', () => {
+        const entry = this.guestConns.get(conn.peer);
+        this.guestConns.delete(conn.peer);
+        if (entry?.playerId && this.engine) {
+          this.engine.removePlayer(entry.playerId);
+        }
+      });
+
+      conn.on('error', () => {
+        this.guestConns.delete(conn.peer);
+      });
+    });
+  }
+
+  _handleHostMessage(conn, msg) {
+    if (!msg || !this.engine) return;
+
+    if (msg.type === 'PING') {
+      if (conn.open) conn.send({ type: 'PONG', ts: msg.ts });
+      return;
+    }
+
+    if (msg.type === 'JOIN') {
+      const res = this.engine.addPlayer({
+        id: msg.playerId,
+        name: msg.name,
+        colorId: msg.colorId,
+        isBot: false,
+      });
+      if (!res.ok) {
+        conn.send({ type: 'ACTION_ERROR', error: res.error });
+        return;
+      }
+      this.guestConns.set(conn.peer, { conn, playerId: msg.playerId });
+      conn.send({ type: 'STATE_SYNC', state: this.engine.getSnapshot() });
+      return;
+    }
+
+    if (msg.type === 'REJOIN') {
+      this.guestConns.set(conn.peer, { conn, playerId: msg.playerId });
+      this.engine.markPlayerConnected(msg.playerId, true);
+      conn.send({ type: 'STATE_SYNC', state: this.engine.getSnapshot() });
+      return;
+    }
+
+    if (msg.type === 'CLIENT_ACTION') {
+      const entry = this.guestConns.get(conn.peer);
+      const senderId = entry?.playerId || msg.playerId;
+      const res = this.engine.dispatchAction(senderId, msg.action);
+      if (!res.ok && conn.open) {
+        conn.send({ type: 'ACTION_ERROR', error: res.error });
+      }
+    }
+  }
+
+  _onHostStateUpdate(snapshot) {
+    this.latestState = snapshot;
+    for (const { conn } of this.guestConns.values()) {
+      if (conn.open) {
+        try {
+          conn.send({ type: 'STATE_SYNC', state: snapshot });
+        } catch (_) {}
+      }
+    }
+    this.onState(snapshot);
+  }
+
+  // --------------------------------------------------------------------------
+  // VÀO PHÒNG WEBRTC (GUEST)
+  // --------------------------------------------------------------------------
+
+  async joinOnlineRoom({ roomCode, name, colorId, epoch = 0 }) {
+    this.disconnect();
+    if (typeof window.Peer === 'undefined') {
+      this.onError('Chưa tải được thư viện PeerJS. Vui lòng kiểm tra kết nối mạng.');
+      return false;
+    }
+
+    const code = roomCode.trim().toUpperCase();
+    if (code.length < 4) {
+      this.onError('Mã phòng không hợp lệ.');
+      return false;
+    }
+
+    this.mode = 'online';
+    this.isHost = false;
+    this._intentionalClose = false;
+    this.roomCode = code;
+    this.myPlayerId = generatePlayerId();
+    this.myProfile = { name, colorId };
+
+    this.onStatus({ connected: false, role: 'GUEST', label: `Đang kết nối phòng ${code}...` });
+
+    return new Promise((resolve) => {
+      const peer = new window.Peer(`ctp34vn-g-${this.myPlayerId}`, { config: ICE_CONFIG });
+      this.peer = peer;
+
+      peer.on('open', () => {
+        this._connectToHost(hostPeerIdFor(code, epoch), false, resolve);
+      });
+
+      peer.on('error', (err) => {
+        this.onError(`Không thể kết nối phòng ${code}: ${err.message || err.type}`);
+        resolve(false);
+      });
+    });
+  }
+
+  _connectToHost(targetPeerId, isRejoin = false, resolveInit = null) {
+    if (!this.peer || this.peer.destroyed) return;
+
+    const conn = this.peer.connect(targetPeerId, { reliable: true });
+    this.hostConn = conn;
+
+    let opened = false;
+    const openTimeout = setTimeout(() => {
+      if (!opened && resolveInit) {
+        this.onError(`Hết thời gian kết nối tới phòng ${this.roomCode}. Kiểm tra lại mã phòng.`);
+        resolveInit(false);
+      }
+    }, 9000);
+
+    conn.on('open', () => {
+      opened = true;
+      clearTimeout(openTimeout);
+      this._migrating = false;
+      this._lastHostHeardAt = Date.now();
+      this._startGuestHeartbeat();
+
+      if (isRejoin) {
+        conn.send({ type: 'REJOIN', playerId: this.myPlayerId });
+      } else {
+        conn.send({
+          type: 'JOIN',
+          playerId: this.myPlayerId,
+          name: this.myProfile.name,
+          colorId: this.myProfile.colorId,
+        });
+      }
+
+      this.onStatus({
+        connected: true,
+        role: 'GUEST',
+        label: `Đã vào phòng ${this.roomCode}`,
+      });
+      if (resolveInit) resolveInit(true);
+    });
+
+    conn.on('data', (msg) => {
+      this._lastHostHeardAt = Date.now();
+      if (!msg) return;
+      if (msg.type === 'PONG') {
+        this._pingMs = Math.max(1, Date.now() - (msg.ts || Date.now()));
+        return;
+      }
+      if (msg.type === 'STATE_SYNC' && msg.state) {
+        this.latestState = msg.state;
+        this.onState(msg.state);
+        return;
+      }
+      if (msg.type === 'ACTION_ERROR' && msg.error) {
+        this.onError(msg.error);
+      }
+    });
+
+    conn.on('close', () => {
+      clearTimeout(openTimeout);
+      if (!this._intentionalClose && this.latestState && !this._migrating) {
+        this._initiateHostMigration();
+      }
+    });
+
+    conn.on('error', () => {
+      clearTimeout(openTimeout);
+      if (!this._intentionalClose && this.latestState && !this._migrating) {
+        this._initiateHostMigration();
+      }
+    });
+  }
+
+  _startGuestHeartbeat() {
+    this._stopHeartbeat();
+    this._heartbeatTimer = setInterval(() => {
+      if (this.isHost || this.mode !== 'online' || this._intentionalClose) {
+        this._stopHeartbeat();
+        return;
+      }
+      const elapsed = Date.now() - this._lastHostHeardAt;
+      if (elapsed > GAME_CONFIG.HOST_TIMEOUT_MS) {
+        this._stopHeartbeat();
+        this._initiateHostMigration();
+        return;
+      }
+      if (this.hostConn && this.hostConn.open) {
+        try {
+          this.hostConn.send({ type: 'PING', ts: Date.now() });
+        } catch (_) {}
+      }
+    }, GAME_CONFIG.HEARTBEAT_INTERVAL_MS);
+  }
+
+  _stopHeartbeat() {
+    if (this._heartbeatTimer) {
+      clearInterval(this._heartbeatTimer);
+      this._heartbeatTimer = null;
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // HOST MIGRATION TỰ ĐỘNG (MẤT HOST > 4.5s)
+  // --------------------------------------------------------------------------
+
+  _initiateHostMigration() {
+    if (this._migrating || !this.latestState || this._intentionalClose) return;
+    this._migrating = true;
+    this._stopHeartbeat();
+
+    const st = this.latestState;
+    const oldHostId = st.hostId;
+    const order = st.turnOrder || [];
+    const oldIdx = Math.max(0, order.indexOf(oldHostId));
+
+    // Chọn client kế tiếp trong turnOrder (không phải bot, không phải host cũ)
+    let nextHostId = null;
+    for (let i = 1; i <= order.length; i++) {
+      const candidateId = order[(oldIdx + i) % order.length];
+      const cand = st.players[candidateId];
+      if (cand && !cand.isBot && candidateId !== oldHostId) {
+        nextHostId = candidateId;
+        break;
+      }
+    }
+
+    if (!nextHostId) {
+      this.onError('Chủ phòng đã ngắt kết nối và không còn người chơi nào để chuyển quyền Host.');
+      return;
+    }
+
+    const nextEpoch = (st.hostEpoch || 0) + 1;
+    const nextPeerId = hostPeerIdFor(this.roomCode, nextEpoch);
+
+    if (nextHostId === this.myPlayerId) {
+      // Nâng cấp bản thân thành Host mới
+      this.onStatus({
+        connected: false,
+        role: 'HOST',
+        label: `Mất Host cũ — Đang nâng cấp thành Host mới (Epoch #${nextEpoch})...`,
+      });
+
+      if (this.peer && !this.peer.destroyed) {
+        try { this.peer.destroy(); } catch (_) {}
+      }
+
+      const newPeer = new window.Peer(nextPeerId, { config: ICE_CONFIG });
+      this.peer = newPeer;
+      this.isHost = true;
+      this.guestConns.clear();
+
+      newPeer.on('open', () => {
+        this._migrating = false;
+        this.engine = GameRoomController.restoreFromState(
+          this.latestState,
+          this.myPlayerId,
+          (snapshot) => this._onHostStateUpdate(snapshot)
+        );
+        this.engine.markPlayerConnected(oldHostId, false);
+        this._bindHostPeerEvents(newPeer);
+        this.onStatus({
+          connected: true,
+          role: 'HOST',
+          label: `Chủ phòng mới (Epoch #${nextEpoch}) • Mã: ${this.roomCode}`,
+          epoch: nextEpoch,
+        });
+        this.onState(this.engine.getSnapshot());
+      });
+
+      newPeer.on('error', (err) => {
+        this.onError(`Lỗi nâng cấp Host mới: ${err.message || err.type}`);
+      });
+    } else {
+      // Chờ Host mới sẵn sàng rồi kết nối lại
+      const nextHostName = st.players[nextHostId]?.name || 'Host mới';
+      this.onStatus({
+        connected: false,
+        role: 'GUEST',
+        label: `Đang chuyển kết nối sang Host mới (${nextHostName}, Epoch #${nextEpoch})...`,
+      });
+
+      let attempts = 0;
+      const tryReconnect = () => {
+        if (this._intentionalClose || this.isHost) return;
+        attempts += 1;
+        this._connectToHost(nextPeerId, true, (ok) => {
+          if (!ok && attempts < 6) {
+            setTimeout(tryReconnect, 1200);
+          }
+        });
+      };
+      setTimeout(tryReconnect, 1000);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // GỬI ACTION (HOST CHẠY TRỰC TIẾP, GUEST GỬI QUA WEBRTC)
+  // --------------------------------------------------------------------------
+
+  sendAction(action) {
+    if (this.mode === 'offline' || this.isHost) {
+      if (!this.engine) return;
+      const res = this.engine.dispatchAction(this.myPlayerId, action);
+      if (!res.ok && res.error) {
+        this.onError(res.error);
+      }
+      return;
+    }
+
+    if (this.hostConn && this.hostConn.open) {
+      this.hostConn.send({
+        type: 'CLIENT_ACTION',
+        playerId: this.myPlayerId,
+        action,
+      });
+    } else {
+      this.onError('Đang mất kết nối với Chủ phòng...');
+    }
+  }
+
+  disconnect() {
+    this._intentionalClose = true;
+    this._migrating = false;
+    this._stopHeartbeat();
+
+    if (this.engine) {
+      this.engine.destroy();
+      this.engine = null;
+    }
+    if (this.hostConn) {
+      try { this.hostConn.close(); } catch (_) {}
+      this.hostConn = null;
+    }
+    for (const { conn } of this.guestConns.values()) {
+      try { conn.close(); } catch (_) {}
+    }
+    this.guestConns.clear();
+    if (this.peer && !this.peer.destroyed) {
+      try { this.peer.destroy(); } catch (_) {}
+    }
+    this.peer = null;
+    this.latestState = null;
+  }
+}

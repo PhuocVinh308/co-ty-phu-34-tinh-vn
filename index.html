@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cờ Tỷ Phú 34 Tỉnh Việt Nam • WebRTC Multiplayer</title>
+
+  <!-- Google Font: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- TailwindCSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- PeerJS 1.5.4 CDN -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <!-- Custom Board CSS -->
+  <link rel="stylesheet" href="./css/style.css?v=16" />
+</head>
+<body class="antialiased selection:bg-amber-500/30">
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ======================================================================
+       MÀN HÌNH 1: SẢNH CHÍNH (LOBBY)
+       ====================================================================== -->
+  <section id="lobby-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-4xl w-full grid md:grid-cols-12 gap-5 items-stretch">
+      <!-- Cột trái: Thương hiệu & Hồ sơ người chơi -->
+      <div class="md:col-span-7 bg-slate-900/90 backdrop-blur-xl border border-amber-500/30 rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col justify-between space-y-5">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold mb-3">
+            <span>🇻🇳</span> 100% STATIC • WEBRTC P2P • HOST MIGRATION
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white leading-tight">
+            CỜ TỶ PHÚ <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-400 to-orange-400">34 TỈNH VIỆT NAM</span>
+          </h1>
+          <p class="text-slate-400 text-xs sm:text-sm mt-2 leading-relaxed">
+            Bàn cờ 44 ô xuyên Việt từ Lai Châu đến Mũi Cà Mau & Thủ đô Hà Nội. Hỗ trợ đấu giá toàn bàn, xây Chi nhánh / Tổ hợp, giao dịch trực tiếp và chơi nhiều người không cần server.
+          </p>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label for="input-player-name" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Tên hiển thị của bạn</label>
+            <input id="input-player-name" type="text" maxlength="18" placeholder="VD: Đại Gia Sài Gòn" value="Tỷ Phú Việt"
+              class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-white font-bold text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chọn quân cờ</label>
+            <div id="color-picker" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+          </div>
+
+          <div class="grid sm:grid-cols-2 gap-3 pt-1">
+            <button id="btn-create-room" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-sm shadow-lg shadow-amber-900/40 transition transform active:scale-95">
+              🌐 Tạo phòng WebRTC
+            </button>
+
+            <div class="flex gap-2">
+              <input id="input-room-code" type="text" maxlength="5" placeholder="MÃ PHÒNG"
+                class="w-28 px-3 py-3 rounded-2xl bg-slate-950 border border-slate-700 text-center uppercase tracking-widest font-black text-amber-300 text-sm focus:border-emerald-400 focus:outline-none" />
+              <button id="btn-join-room" class="flex-1 py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg transition">
+                🔗 Vào phòng
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cột phải: Chơi thử Offline (Pass & Play / Bot) -->
+      <div class="md:col-span-5 bg-slate-900/80 backdrop-blur-xl border border-teal-500/30 rounded-3xl p-6 shadow-2xl flex flex-col justify-between space-y-5">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-teal-400 mb-1">TEST NGAY TRÊN 1 MÁY</div>
+          <h2 class="text-xl font-black text-white">Chơi thử Offline (Pass &amp; Play / Bot)</h2>
+          <p class="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            Trải nghiệm ngay đầy đủ 10 pha State Machine, đấu giá, xây nhà, rút 32 thẻ bài và thanh lý tài sản trả nợ với AI hoặc bạn bè trên cùng thiết bị.
+          </p>
+        </div>
+
+        <div class="space-y-2.5 bg-slate-950/65 p-3.5 rounded-2xl border border-slate-800 text-xs">
+          <div class="text-[10.5px] font-black uppercase tracking-wider text-amber-400">⚙️ Cấu hình trận đấu</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">Số người chơi</label>
+              <select id="offline-humans" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                <option value="1" selected>1 Người</option>
+                <option value="2">2 Người</option>
+                <option value="3">3 Người</option>
+                <option value="4">4 Người</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">Số lượng Bot AI</label>
+              <select id="offline-bots" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                <option value="0">0 Bot</option>
+                <option value="1">1 Bot</option>
+                <option value="2" selected>2 Bot</option>
+                <option value="3">3 Bot</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">💰 Vốn khởi điểm</label>
+              <select id="cfg-starting-money" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-amber-300 font-bold">
+                <option value="1500">1.500 tỷ</option>
+                <option value="2500" selected>2.500 tỷ (Chuẩn)</option>
+                <option value="3500">3.500 tỷ</option>
+                <option value="5000">5.000 tỷ</option>
+                <option value="10000">10.000 tỷ</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">🏁 Lương Xuất Phát</label>
+              <select id="cfg-go-salary" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-emerald-300 font-bold">
+                <option value="100">100 tỷ</option>
+                <option value="200" selected>200 tỷ (Chuẩn)</option>
+                <option value="300">300 tỷ</option>
+                <option value="500">500 tỷ</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">🏗️ Luật xây nhà</label>
+              <select id="cfg-build-rule" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                <option value="vn_traditional" selected>Truyền thống VN</option>
+                <option value="free_fast">Tự do (Nhanh)</option>
+                <option value="monopoly_strict">Quốc tế (Đủ bộ màu)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">💸 Hệ số tiền thuê</label>
+              <select id="cfg-rent-mult" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                <option value="1" selected>1x (Chuẩn)</option>
+                <option value="1.5">1.5x (Nhanh)</option>
+                <option value="2">2x (Siêu tốc)</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">🔒 Tiền bảo lãnh tù</label>
+              <select id="cfg-bail-cost" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                <option value="50">50 tỷ</option>
+                <option value="100" selected>100 tỷ (Chuẩn)</option>
+                <option value="200">200 tỷ</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10.5px] text-slate-400 block mb-0.5">🔨 Đấu giá bỏ qua</label>
+              <select id="cfg-auction" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
+                <option value="10" selected>Bật (10 giây)</option>
+                <option value="5">Bật nhanh (5 giây)</option>
+                <option value="15">Bật chậm (15 giây)</option>
+                <option value="0">Tắt đấu giá</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <button id="btn-offline-play" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-400 hover:to-emerald-500 text-slate-950 font-black text-sm shadow-lg transition transform active:scale-95">
+            🎮 Vào ván Offline ngay
+          </button>
+          <div class="grid grid-cols-3 gap-2 text-center text-[10px] text-slate-400 pt-1">
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-amber-300 font-black text-xs">2.500 tỷ</div>
+              <div>Vốn khởi điểm</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-emerald-300 font-black text-xs">44 Ô</div>
+              <div>34 Tỉnh thành</div>
+            </div>
+            <div class="bg-slate-950/70 rounded-xl p-2 border border-slate-800">
+              <div class="text-sky-300 font-black text-xs">32 Thẻ</div>
+              <div>Cơ Hội &amp; Khí Vận</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       MÀN HÌNH 2: PHÒNG CHỜ (WAITING_LOBBY)
+       ====================================================================== -->
+  <section id="waiting-room-screen" class="hidden min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-xl w-full bg-slate-900/95 border border-amber-500/40 rounded-3xl p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider text-amber-400">PHÒNG CHỜ WEBRTC P2P</div>
+          <h2 class="text-2xl font-black text-white">Mã phòng: <span id="waiting-room-code" class="text-amber-300 tracking-widest">-----</span></h2>
+        </div>
+        <button id="btn-leave-waiting" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">Thoát</button>
+      </div>
+
+      <div id="waiting-invite-wrap" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-3">
+        <div class="text-xs text-slate-400">Gửi link mời cho bạn bè vào cùng phòng (tối đa 6 người):</div>
+        <button id="btn-copy-invite" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">📋 Copy link mời</button>
+      </div>
+
+      <div id="waiting-settings-summary" class="bg-slate-950/75 border border-slate-800 rounded-2xl p-3 text-xs text-slate-300"></div>
+
+      <div id="waiting-players-list" class="space-y-2"></div>
+
+      <div id="waiting-host-controls" class="flex gap-2.5 pt-2">
+        <button id="btn-add-bot" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs sm:text-sm">🤖 + Thêm Bot AI</button>
+        <button id="btn-start-game" class="flex-1 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-black text-sm shadow-lg">🚀 BẮT ĐẦU TRẬN ĐẤU</button>
+      </div>
+
+      <div id="waiting-guest-notice" class="hidden text-center text-xs text-amber-300 py-2 animate-pulse">
+        Đang chờ Chủ phòng bắt đầu trận đấu...
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       MÀN HÌNH 3: BÀN CỜ CHÍNH (FULL MÀN HÌNH 12x12 GRID + SIDEBAR)
+       ====================================================================== -->
+  <section id="game-screen" class="hidden min-h-screen xl:h-screen xl:overflow-hidden flex flex-col">
+    <!-- Top HUD -->
+    <header class="px-3 sm:px-5 py-2 bg-slate-950/90 border-b border-slate-800/90 backdrop-blur flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span class="text-base sm:text-lg font-black text-amber-300">🇻🇳 Cờ Tỷ Phú 34 Tỉnh</span>
+        <span id="hud-room-code" class="text-[11px] font-black px-2.5 py-1 rounded-full bg-slate-800 text-amber-200 border border-slate-700">LOCAL</span>
+        <span id="hud-network-status" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">Sẵn sàng</span>
+        <span id="hud-ping" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-sky-300">0ms</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-toggle-fullscreen" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-black shadow transition">⛶ Toàn màn hình</button>
+        <button id="btn-toggle-3d" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">📐 Góc nhìn 3D</button>
+        <button id="btn-open-build" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">🏗️ Xây nhà</button>
+        <button id="btn-open-deeds" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow">📜 Sổ Bằng Khoán</button>
+        <button id="btn-hud-copy-link" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold">📋 Link mời</button>
+        <button id="btn-toggle-sound" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">🔊 Âm thanh</button>
+        <button id="btn-leave-game" class="px-2.5 py-1 rounded-lg bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-xs font-bold">Thoát</button>
+      </div>
+    </header>
+
+    <!-- Main Layout: 3 Cột Full Màn Hình (Cột Trái 10 Vùng + Bàn Cờ Giữa + Cột Phải Tỷ Phú & Sổ Đỏ) -->
+    <main class="flex-1 min-h-0 px-2.5 py-2 flex flex-col xl:flex-row items-center justify-between gap-2.5 w-full">
+      <!-- Cột Trái (Widescreen Full-Screen): Bản đồ sở hữu 10 Cụm Vùng & Kho Ngân Hàng -->
+      <aside class="hidden xl:flex flex-col gap-2.5 w-[275px] 2xl:w-[295px] h-full shrink-0 min-h-0">
+        <div class="bg-slate-900/80 backdrop-blur-md border border-amber-500/25 rounded-2xl p-3 shadow-2xl flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between gap-1 mb-2 shrink-0">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">🗺️ 10 Cụm Vùng Việt Nam</h3>
+            <span class="text-[9.5px] text-slate-400">Rê để soi</span>
+          </div>
+          <div id="regions-tracker" class="space-y-1.5 flex-1 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-xl shrink-0 text-[11px] space-y-1.5 text-slate-300">
+          <div class="font-black text-emerald-400 uppercase tracking-wider text-[10.5px]">📌 Luật Nhanh Truyền Thống</div>
+          <div class="leading-snug text-slate-400">• Qua <strong class="text-amber-300">Xuất Phát</strong> nhận <strong class="text-emerald-300">+200 tỷ</strong>.</div>
+          <div class="leading-snug text-slate-400">• Dừng lại ô của mình <strong class="text-white">từ lần 2</strong> để xây tối đa <strong class="text-white">1 cấp/lượt</strong>.</div>
+          <div class="leading-snug text-slate-400">• Gom đủ cụm màu: <strong class="text-amber-300">x2 tiền thuê</strong> đất trống.</div>
+          <div class="leading-snug text-slate-400">• Từ chối mua đất trống → <strong class="text-amber-300">Đấu giá toàn bàn</strong>.</div>
+        </div>
+      </aside>
+
+      <!-- Bàn cờ 12x12 ở chính giữa màn hình -->
+      <div id="board-viewport" class="board-viewport flex-1 min-w-0">
+        <div class="board-wrapper">
+          <div id="monopoly-board" class="monopoly-board">
+          <!-- Vùng trung tâm 10x10 (grid-area: 2 / 2 / 12 / 12) -->
+          <div class="board-center">
+            <!-- Bản đồ Việt Nam nghệ thuật nền trung tâm -->
+            <div class="vietnam-map-bg" style="opacity:0.42">
+              <img src="./assets/board_center_map.jpg" alt="Bản đồ Việt Nam" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+            </div>
+
+            <!-- Hàng trên trung tâm: Tiêu đề + 2 xấp thẻ bài xéo kiểu Monopoly -->
+            <div class="relative z-10 flex items-start justify-between gap-2 px-1">
+              <div class="deck-stack deck-stack-chance" title="Xấp 16 thẻ Cơ Hội (bốc ngẫu nhiên)">
+                <span class="deck-corner-pip tl">❓</span>
+                <span class="deck-corner-pip br">❓</span>
+                <div class="text-xl leading-none drop-shadow">❓</div>
+                <div class="text-[11px] font-black tracking-wider mt-0.5">CƠ HỘI</div>
+                <div class="text-[8.5px] font-bold opacity-85">16 thẻ ngẫu nhiên</div>
+              </div>
+
+              <div class="text-center flex-1 pt-1">
+                <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-800">ĐẠI LỘ XUYÊN VIỆT</div>
+                <div class="text-sm sm:text-lg font-black text-slate-900 leading-tight">CỜ TỶ PHÚ 34 TỈNH</div>
+                <div id="bank-stock" class="flex flex-wrap justify-center gap-1.5 mt-1 text-[10px]"></div>
+              </div>
+
+              <div class="deck-stack deck-stack-chest" title="Xấp 16 thẻ Khí Vận (bốc ngẫu nhiên)">
+                <span class="deck-corner-pip tl">🎁</span>
+                <span class="deck-corner-pip br">🎁</span>
+                <div class="text-xl leading-none drop-shadow">🎁</div>
+                <div class="text-[11px] font-black tracking-wider mt-0.5">KHÍ VẬN</div>
+                <div class="text-[8.5px] font-bold opacity-90">16 thẻ ngẫu nhiên</div>
+              </div>
+            </div>
+
+            <!-- Hàng giữa trung tâm: Xúc xắc 3D (bấm trực tiếp để tung) & Điều khiển lượt + Thanh Emote -->
+            <div class="relative z-10 my-auto py-1 flex flex-col items-center gap-2.5">
+              <div id="center-dice" class="flex items-center justify-center gap-6 py-1" title="Bấm trực tiếp vào xúc xắc để tung khi tới lượt!"></div>
+              <div id="center-turn-banner" class="bg-white/92 backdrop-blur-md px-4 py-1.5 rounded-2xl border border-amber-400/60 shadow-md"></div>
+              <div id="center-actions" class="flex flex-wrap items-center justify-center gap-2"></div>
+              <div id="emote-bar" class="flex flex-wrap items-center justify-center gap-1 pt-0.5">
+                <button data-emote="👋 Xin chào!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">👋 Chào</button>
+                <button data-emote="🔥 Chơi lớn!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🔥 Chơi lớn</button>
+                <button data-emote="😂 Haha!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">😂 Haha</button>
+                <button data-emote="😱 Đau ví quá!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">😱 Đau ví</button>
+                <button data-emote="🍀 Hên quá!" class="px-2 py-0.5 rounded-full bg-white/80 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🍀 Hên quá</button>
+              </div>
+            </div>
+
+            <!-- Hàng dưới trung tâm: Nhật ký trận đấu -->
+            <div class="relative z-10 bg-white/85 backdrop-blur-sm rounded-xl border border-slate-300/80 p-2 shadow-inner">
+              <div class="flex items-center justify-between text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                <span>📜 Nhật ký trận đấu</span>
+                <span class="text-amber-700 font-semibold normal-case">Rê chuột ô tỉnh để soi sổ đỏ • Click mở Bằng Khoán</span>
+              </div>
+              <div id="center-logs" class="h-24 sm:h-28 overflow-y-auto pr-1 scroll-smooth"></div>
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+
+      <!-- Sidebar danh sách người chơi & Thẻ Tỉnh Đang Xem (Hover Inspector) -->
+      <aside class="w-full xl:w-[300px] 2xl:w-[325px] xl:h-full shrink-0 flex flex-col gap-2.5 min-h-0">
+        <div class="bg-slate-900/85 border border-slate-800 rounded-2xl p-3 space-y-2 shadow-2xl shrink-0 flex flex-col max-h-[46vh]">
+          <div class="flex items-center justify-between gap-2 shrink-0">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400 whitespace-nowrap">👥 Tỷ Phú Trên Bàn</h3>
+            <span class="text-[10px] text-slate-400 truncate">Click tỉnh để xem sổ đỏ</span>
+          </div>
+          <div id="players-list" class="space-y-2 overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Khối Thẻ Tỉnh Đang Xem (Hover Inspector) -->
+        <div id="hover-inspector" class="bg-slate-900/85 border border-amber-500/35 rounded-2xl p-3 shadow-2xl text-xs text-slate-300 flex-1 min-h-0 overflow-y-auto">
+          <div class="text-center py-6 space-y-1.5">
+            <div class="text-2xl">🗺️</div>
+            <div class="font-black text-amber-300 uppercase tracking-wider text-[11px]">Thẻ Tỉnh Đang Xem</div>
+            <div class="text-[11px] text-slate-400">Rê chuột vào bất kỳ ô tỉnh nào trên bàn cờ để soi nhanh Địa danh, Đặc sản &amp; Bảng giá thuê 6 cấp!</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ======================================================================
+       MODALS OVERLAYS (PHASE MODALS, TITLE DEED, TRADE COMPOSER)
+       ====================================================================== -->
+  <div id="phase-modal-root" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
+  <div id="deed-modal-root" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
+  <div id="portfolio-modal-root" class="hidden fixed inset-0 z-[55] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
+  <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
+  <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
+
+  <script type="module" src="./js/main.js?v=16"></script>
+</body>
+</html>

@@ -17,7 +17,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <!-- Custom Board CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=16" />
+  <link rel="stylesheet" href="./css/style.css?v=17" />
 </head>
 <body class="antialiased selection:bg-amber-500/30">
 
@@ -239,22 +239,40 @@
 
     <!-- Main Layout: 3 Cột Full Màn Hình (Cột Trái 10 Vùng + Bàn Cờ Giữa + Cột Phải Tỷ Phú & Sổ Đỏ) -->
     <main class="flex-1 min-h-0 px-2.5 py-2 flex flex-col xl:flex-row items-center justify-between gap-2.5 w-full">
-      <!-- Cột Trái (Widescreen Full-Screen): Bản đồ sở hữu 10 Cụm Vùng & Kho Ngân Hàng -->
+      <!-- Cột Trái (Widescreen Full-Screen): Bảng Xếp Hạng Tài Sản & Kênh Chat Phòng P2P -->
       <aside class="hidden xl:flex flex-col gap-2.5 w-[275px] 2xl:w-[295px] h-full shrink-0 min-h-0">
-        <div class="bg-slate-900/80 backdrop-blur-md border border-amber-500/25 rounded-2xl p-3 shadow-2xl flex-1 min-h-0 flex flex-col">
-          <div class="flex items-center justify-between gap-1 mb-2 shrink-0">
-            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">🗺️ 10 Cụm Vùng Việt Nam</h3>
-            <span class="text-[9.5px] text-slate-400">Rê để soi</span>
+        <!-- Bảng Xếp Hạng Tổng Tài Sản -->
+        <div class="bg-slate-900/85 backdrop-blur-md border border-amber-500/30 rounded-2xl p-3 shadow-2xl shrink-0">
+          <div class="flex items-center justify-between gap-1 mb-2">
+            <h3 class="text-xs font-black uppercase tracking-wider text-amber-400">🏆 Bảng Xếp Hạng Tỷ Phú</h3>
+            <span class="text-[9.5px] text-slate-400">Tổng tài sản</span>
           </div>
-          <div id="regions-tracker" class="space-y-1.5 flex-1 overflow-y-auto pr-1"></div>
+          <div id="networth-leaderboard" class="space-y-2"></div>
         </div>
 
-        <div class="bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-xl shrink-0 text-[11px] space-y-1.5 text-slate-300">
-          <div class="font-black text-emerald-400 uppercase tracking-wider text-[10.5px]">📌 Luật Nhanh Truyền Thống</div>
-          <div class="leading-snug text-slate-400">• Qua <strong class="text-amber-300">Xuất Phát</strong> nhận <strong class="text-emerald-300">+200 tỷ</strong>.</div>
-          <div class="leading-snug text-slate-400">• Dừng lại ô của mình <strong class="text-white">từ lần 2</strong> để xây tối đa <strong class="text-white">1 cấp/lượt</strong>.</div>
-          <div class="leading-snug text-slate-400">• Gom đủ cụm màu: <strong class="text-amber-300">x2 tiền thuê</strong> đất trống.</div>
-          <div class="leading-snug text-slate-400">• Từ chối mua đất trống → <strong class="text-amber-300">Đấu giá toàn bàn</strong>.</div>
+        <!-- Kênh Chat Phòng Trực Tiếp (WebRTC P2P) -->
+        <div class="bg-slate-900/85 backdrop-blur-md border border-slate-800 rounded-2xl p-3 shadow-2xl flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between gap-1 mb-2 shrink-0">
+            <h3 class="text-xs font-black uppercase tracking-wider text-emerald-400">💬 Chat Phòng</h3>
+            <span class="text-[9.5px] text-slate-400">Hiện bong bóng trên bàn</span>
+          </div>
+
+          <div id="chat-messages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs scroll-smooth mb-2">
+            <div class="text-center text-[11px] text-slate-500 py-4">Chưa có tin nhắn nào. Gửi lời chào đến cả phòng nhé! 👋</div>
+          </div>
+
+          <div class="flex flex-wrap gap-1 mb-2 shrink-0">
+            <button data-quick-chat="😂 Quá dữ!" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 transition">😂 Quá dữ</button>
+            <button data-quick-chat="🔥 Chơi tới bến!" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 transition">🔥 Tới bến</button>
+            <button data-quick-chat="😱 Tha cho tui!" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 transition">😱 Tha tui</button>
+            <button data-quick-chat="💸 Đau ví quá!" class="px-2 py-0.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-200 transition">💸 Đau ví</button>
+          </div>
+
+          <form id="chat-form" class="flex gap-1.5 shrink-0">
+            <input id="chat-input" type="text" maxlength="120" placeholder="Nhắn tin với cả phòng..." autocomplete="off"
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 focus:outline-none text-xs text-white" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shrink-0 transition">Gửi</button>
+          </form>
         </div>
       </aside>
 
@@ -352,6 +370,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=16"></script>
+  <script type="module" src="./js/main.js?v=17"></script>
 </body>
 </html>

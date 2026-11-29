@@ -81,6 +81,7 @@ export class GameRoomController {
       chanceQueue: shuffle(CHANCE_CARDS.map((c) => c.id)),
       chestQueue: shuffle(CHEST_CARDS.map((c) => c.id)),
       logs: [],
+      chatMessages: [],
       lastEvent: { type: 'INIT', payload: null, seq: 1 },
       winnerId: null,
     };
@@ -303,6 +304,8 @@ export class GameRoomController {
         return this._handleEndTurn(actorId);
       case 'SEND_EMOTE':
         return this._handleSendEmote(actorId, action.payload?.text);
+      case 'SEND_CHAT':
+        return this._handleSendChat(actorId, action.payload?.text);
       default:
         return { ok: false, error: `Không hỗ trợ action: ${action.type}` };
     }
@@ -313,8 +316,34 @@ export class GameRoomController {
     if (!p || !text) return { ok: false };
     const clean = String(text).trim().slice(0, 28);
     if (!clean) return { ok: false };
+    this._pushChat(p, clean);
     this._emit('PLAYER_EMOTE', { playerId, text: clean });
     return { ok: true };
+  }
+
+  _handleSendChat(playerId, text) {
+    const p = this.state.players[playerId];
+    if (!p || !text) return { ok: false };
+    const clean = String(text).trim().slice(0, 120);
+    if (!clean) return { ok: false };
+    this._pushChat(p, clean);
+    this._emit('PLAYER_EMOTE', { playerId, text: clean.slice(0, 28) });
+    return { ok: true };
+  }
+
+  _pushChat(player, text) {
+    if (!this.state.chatMessages) this.state.chatMessages = [];
+    this.state.chatMessages.push({
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      playerId: player.id,
+      name: player.name,
+      color: player.color,
+      time: nowTimeStr().slice(0, 5),
+      text,
+    });
+    if (this.state.chatMessages.length > 60) {
+      this.state.chatMessages.shift();
+    }
   }
 
   // --------------------------------------------------------------------------

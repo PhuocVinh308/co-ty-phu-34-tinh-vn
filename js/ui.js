@@ -288,7 +288,7 @@ export class GameUI {
     this._handleInteractiveFx(state);
     this._renderCenterControls();
     this._renderSidebarPlayers();
-    this._renderRegionsTracker();
+    this._renderLeaderboardAndChat();
     this._renderLogs();
     this._renderPhaseModals();
 
@@ -829,65 +829,76 @@ export class GameUI {
     });
   }
 
-  _renderRegionsTracker() {
-    const el = document.getElementById('regions-tracker');
-    if (!el || !this.state) return;
+  _computeNetWorth(playerId) {
     const st = this.state;
+    const p = st?.players?.[playerId];
+    if (!p || p.bankrupt) return 0;
+    let total = p.money;
+    for (const [tidStr, prop] of Object.entries(st.properties)) {
+      if (prop.ownerId === playerId) {
+        const tile = TILES[Number(tidStr)];
+        total += prop.mortgaged ? Math.floor(tile.price * 0.5) : tile.price;
+        total += prop.houses * tile.houseCost;
+      }
+    }
+    return total;
+  }
 
-    el.innerHTML = Object.values(GROUPS)
-      .map((g) => {
-        const owners = g.tiles.map((tid) => st.properties[tid]?.ownerId).filter(Boolean);
-        const isMonopoly = owners.length === g.tiles.length && new Set(owners).size === 1;
-        const tilesHtml = g.tiles
-          .map((tid) => {
-            const tile = TILES[tid];
-            const prop = st.properties[tid];
-            const owner = prop.ownerId ? st.players[prop.ownerId] : null;
-            return `
-              <button data-rt-tile="${tid}" class="px-1.5 py-0.5 rounded text-[9.5px] font-bold flex items-center gap-1 transition hover:brightness-125 ${
-                owner ? 'bg-slate-800 text-white border border-slate-600' : 'bg-slate-950/60 text-slate-400 border border-slate-800'
-              }" title="${esc(tile.name)} (${owner ? esc(owner.name) : 'Chưa có chủ'})">
-                <span class="w-2 h-2 rounded-full shrink-0" style="background:${owner ? owner.color : '#475569'}"></span>
-                <span class="truncate max-w-[68px]">${esc(tile.shortName)}</span>
-                ${prop.houses === 5 ? '<span>🏨</span>' : prop.houses > 0 ? `<span class="text-emerald-400">${prop.houses}</span>` : ''}
-              </button>
-            `;
-          })
-          .join('');
+  _renderLeaderboardAndChat() {
+    const lbEl = document.getElementById('networth-leaderboard');
+    if (lbEl && this.state) {
+      const st = this.state;
+      const ranked = st.turnOrder
+        .map((id) => ({ p: st.players[id], nw: this._computeNetWorth(id) }))
+        .filter((x) => x.p)
+        .sort((a, b) => b.nw - a.nw);
+      const topNw = Math.max(1, ranked[0]?.nw || 1);
+      const medals = ['🥇', '🥈', '🥉', '4.', '5.', '6.'];
 
-        return `
-          <div data-rt-group="${g.id}" class="p-2 rounded-xl bg-slate-950/65 border border-slate-800/90 hover:border-amber-400/50 transition">
-            <div class="flex items-center justify-between gap-1 mb-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background:${g.color}"></span>
-                <span class="text-[10.5px] font-extrabold text-slate-200 truncate">${esc(g.name)}</span>
+      lbEl.innerHTML = ranked
+        .map(({ p, nw }, idx) => {
+          const pct = Math.max(6, Math.round((nw / topNw) * 100));
+          return `
+            <div class="space-y-1 ${p.bankrupt ? 'opacity-45' : ''}">
+              <div class="flex items-center justify-between text-[11px]">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="shrink-0">${medals[idx] || ''}</span>
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+                  <span class="font-bold text-white truncate">${esc(p.name)}</span>
+                </div>
+                <span class="font-black text-amber-300 shrink-0 tabular-nums">${formatMoney(nw)}</span>
               </div>
-              ${isMonopoly ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-300 font-black shrink-0">x2 ĐỘC QUYỀN</span>' : ''}
+              <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${p.color}"></div>
+              </div>
             </div>
-            <div class="flex flex-wrap gap-1">${tilesHtml}</div>
-          </div>
-        `;
-      })
-      .join('');
+          `;
+        })
+        .join('');
+    }
 
-    el.querySelectorAll('[data-rt-group]').forEach((card) => {
-      const gid = card.dataset.rtGroup;
-      card.addEventListener('mouseenter', () => {
-        document.querySelectorAll(`.tile[data-group="${gid}"]`).forEach((t) => t.classList.add('region-highlight'));
-      });
-      card.addEventListener('mouseleave', () => {
-        document.querySelectorAll(`.tile[data-group="${gid}"]`).forEach((t) => t.classList.remove('region-highlight'));
-      });
-    });
-
-    el.querySelectorAll('[data-rt-tile]').forEach((btn) => {
-      const tid = Number(btn.dataset.rtTile);
-      btn.addEventListener('mouseenter', () => {
-        this.hoveredTileId = tid;
-        this._renderHoverInspector(tid);
-      });
-      btn.addEventListener('click', () => this.openTitleDeed(tid));
-    });
+    const chatEl = document.getElementById('chat-messages');
+    if (chatEl && this.state) {
+      const msgs = this.state.chatMessages || [];
+      if (msgs.length === 0) {
+        chatEl.innerHTML = `<div class="text-center text-[11px] text-slate-500 py-4">Chưa có tin nhắn nào. Gửi lời chào đến cả phòng nhé! 👋</div>`;
+      } else {
+        chatEl.innerHTML = msgs
+          .map(
+            (m) => `
+              <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2.5 py-1.5 leading-snug">
+                <div class="flex items-center justify-between gap-1 mb-0.5">
+                  <span class="font-black text-[10.5px] truncate" style="color:${m.color}">${esc(m.name)}</span>
+                  <span class="text-[9px] text-slate-500 shrink-0">${m.time}</span>
+                </div>
+                <div class="text-[11.5px] text-slate-200 break-words">${esc(m.text)}</div>
+              </div>
+            `
+          )
+          .join('');
+        chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
+      }
+    }
   }
 
   _getLogIcon(text) {

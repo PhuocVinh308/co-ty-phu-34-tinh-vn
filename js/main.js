@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=14';
 import { sound } from './audio.js?v=14';
-import { P2PNetworkManager } from './network.js?v=14';
-import { GameUI } from './ui.js?v=16';
+import { P2PNetworkManager } from './network.js?v=17';
+import { GameUI } from './ui.js?v=17';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let lastAudioSeq = 0;
@@ -391,6 +391,31 @@ function initLobbyUI() {
   document.getElementById('btn-open-build')?.addEventListener('click', () => {
     sound.click();
     ui.openBuildManager();
+  });
+
+  // Chat phòng trực tiếp (P2P + Offline)
+  const sendChatText = (rawText) => {
+    const text = String(rawText || '').trim();
+    if (!text) return;
+    sound.click();
+    const st = net.latestState;
+    const asPlayerId =
+      net.mode === 'offline' && st
+        ? st.turnOrder.find((id) => !st.players[id]?.isBot) || net.myPlayerId
+        : net.myPlayerId;
+    net.sendAction({ type: 'SEND_CHAT', asPlayerId, payload: { text } });
+  };
+
+  document.getElementById('chat-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('chat-input');
+    if (!input) return;
+    sendChatText(input.value);
+    input.value = '';
+  });
+
+  document.querySelectorAll('[data-quick-chat]').forEach((btn) => {
+    btn.addEventListener('click', () => sendChatText(btn.dataset.quickChat));
   });
 
   // Thanh biểu cảm nhanh (Emote Speech Bubbles đồng bộ P2P)

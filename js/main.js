@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=20';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=21';
-import { GameUI } from './ui.js?v=30';
+import { P2PNetworkManager } from './network.js?v=31';
+import { GameUI } from './ui.js?v=31';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let lastAudioSeq = 0;
@@ -98,7 +98,30 @@ const net = new P2PNetworkManager({
   onError: (errMsg) => {
     showToast(errMsg, 'error');
   },
+  onVoiceChange: ({ active, muted }) => {
+    syncVoiceButtons(active, muted);
+  },
 });
+
+function syncVoiceButtons(active, muted) {
+  const hudBtn = document.getElementById('btn-toggle-voice');
+  const leaveBtn = document.getElementById('btn-leave-voice');
+  const waitBtn = document.getElementById('btn-waiting-voice');
+
+  const label = !active ? '🎙️ Bật Voice' : muted ? '🔇 Đang tắt Mic' : '🎙️ Mic: BẬT';
+  if (hudBtn) {
+    hudBtn.textContent = label;
+    hudBtn.className = `px-2.5 py-1 rounded-lg text-xs font-black shadow transition ${
+      !active
+        ? 'bg-slate-800 hover:bg-emerald-700 border border-emerald-500/40 text-emerald-300'
+        : muted
+        ? 'bg-amber-600 hover:bg-amber-500 text-slate-950'
+        : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+    }`;
+  }
+  if (leaveBtn) leaveBtn.classList.toggle('hidden', !active);
+  if (waitBtn) waitBtn.textContent = label;
+}
 
 function renderScreenForState(state) {
   const lobbyScreen = document.getElementById('lobby-screen');
@@ -129,6 +152,10 @@ function renderScreenForState(state) {
     const hudCopyBtn = document.getElementById('btn-hud-copy-link');
     if (hudCopyBtn) {
       hudCopyBtn.classList.toggle('hidden', state.mode !== 'online');
+    }
+    const hudVoiceBtn = document.getElementById('btn-toggle-voice');
+    if (hudVoiceBtn) {
+      hudVoiceBtn.classList.toggle('hidden', state.mode !== 'online');
     }
 
     ui.render(state, {
@@ -379,6 +406,24 @@ function initLobbyUI() {
   document.getElementById('btn-toggle-sound')?.addEventListener('click', (e) => {
     const muted = sound.toggleMute();
     e.currentTarget.textContent = muted ? '🔇 Tắt âm' : '🔊 Âm thanh';
+  });
+
+  // WebRTC Voice Chat controls
+  const handleToggleVoice = async () => {
+    sound.click();
+    const res = await net.toggleVoiceMic();
+    if (res.active && !res.muted) {
+      showToast('Đã bật Voice Chat! Cả phòng có thể nghe thấy bạn 🎙️', 'success');
+    } else if (res.active && res.muted) {
+      showToast('Đã tạm tắt micro (Mute).', 'info');
+    }
+  };
+  document.getElementById('btn-toggle-voice')?.addEventListener('click', handleToggleVoice);
+  document.getElementById('btn-waiting-voice')?.addEventListener('click', handleToggleVoice);
+  document.getElementById('btn-leave-voice')?.addEventListener('click', () => {
+    sound.click();
+    net.leaveVoiceChat();
+    showToast('Đã thoát Voice Chat.', 'info');
   });
 
   // Mở Sổ Bằng Khoán (Portfolio)

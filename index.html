@@ -223,7 +223,10 @@
 
       <div id="waiting-invite-wrap" class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-3">
         <div class="text-xs text-slate-400">Gửi link mời cho bạn bè vào cùng phòng (tối đa 6 người):</div>
-        <button id="btn-copy-invite" class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">📋 Copy link mời</button>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-waiting-voice" class="px-3 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-300 font-black text-xs">🎙️ Bật Voice</button>
+          <button id="btn-copy-invite" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">📋 Copy link mời</button>
+        </div>
       </div>
 
       <div id="waiting-settings-summary" class="bg-slate-950/75 border border-slate-800 rounded-2xl p-3 text-xs text-slate-300"></div>
@@ -256,6 +259,8 @@
       </div>
 
       <div class="flex items-center gap-2">
+        <button id="btn-toggle-voice" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-700 border border-emerald-500/40 text-emerald-300 text-xs font-black shadow transition">🎙️ Bật Voice</button>
+        <button id="btn-leave-voice" class="hidden px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-xs font-bold transition" title="Ngắt Voice Chat">📴</button>
         <button id="btn-toggle-fullscreen" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-black shadow transition">⛶ Toàn màn hình</button>
         <button id="btn-toggle-3d" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">📐 Góc nhìn 3D</button>
         <button id="btn-open-build" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">🏗️ Xây nhà</button>
@@ -391,6 +396,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=30"></script>
+  <script type="module" src="./js/main.js?v=31"></script>
 </body>
 </html>

@@ -913,6 +913,7 @@ export class GameUI {
                     ${isMe && this.mode === 'online' ? '<span class="shrink-0 text-[9px] px-1 py-0.5 rounded bg-emerald-500/30 text-emerald-300">BẠN</span>' : ''}
                     ${pid === st.hostId && this.mode === 'online' ? '<span class="shrink-0 text-[9px] px-1 py-0.5 rounded bg-amber-500/30 text-amber-300">HOST</span>' : ''}
                     ${p.isBot ? '<span class="shrink-0 text-[9px] px-1 py-0.5 rounded bg-sky-500/30 text-sky-300">AI</span>' : ''}
+                    ${p.voiceActive ? `<span class="shrink-0 text-[10px] px-1 py-0.5 rounded ${p.voiceMuted ? 'bg-slate-700 text-slate-400' : 'bg-emerald-500/30 text-emerald-300 animate-pulse'}" title="${p.voiceMuted ? 'Đang tắt mic' : 'Đang bật Voice Chat'}">${p.voiceMuted ? '🔇' : '🎙️'}</span>` : ''}
                   </div>
                   <div class="text-[10px] text-slate-400">
                     ${p.bankrupt ? '💀 Phá sản' : p.inJail ? `🔒 Tạm giam (${p.jailTurns}/3)` : `📍 ${esc(TILES[p.position]?.shortName || '')}`}

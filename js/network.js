@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { GAME_CONFIG, PHASES } from './data.js?v=20';
-import { GameRoomController } from './engine.js?v=20';
+import { GameRoomController } from './engine.js?v=31';
 
 const ICE_CONFIG = {
   iceServers: [
@@ -40,10 +40,11 @@ function generatePlayerId() {
 }
 
 export class P2PNetworkManager {
-  constructor({ onState = () => {}, onStatus = () => {}, onError = () => {} }) {
+  constructor({ onState = () => {}, onStatus = () => {}, onError = () => {}, onVoiceChange = () => {} }) {
     this.onState = onState;
     this.onStatus = onStatus;
     this.onError = onError;
+    this.onVoiceChange = onVoiceChange;
 
     this.mode = null; // 'online' | 'offline'
     this.isHost = false;
@@ -59,6 +60,12 @@ export class P2PNetworkManager {
     this.guestConns = new Map();
     // Guest: DataConnection to Host
     this.hostConn = null;
+
+    // Voice Chat WebRTC Mesh
+    this.localStream = null;
+    this.voiceActive = false;
+    this.voiceMuted = false;
+    this.voiceCalls = new Map(); // remotePeerId -> { call, audioEl }
 
     this._heartbeatTimer = null;
     this._lastHostHeardAt = 0;
@@ -146,6 +153,7 @@ export class P2PNetworkManager {
         });
         this.engine.addPlayer({ id: this.myPlayerId, name, colorId, isBot: false });
         this._bindHostPeerEvents(peer);
+        this._bindVoiceCallHandler(peer);
         this.onStatus({
           connected: true,
           role: 'HOST',
@@ -246,6 +254,7 @@ export class P2PNetworkManager {
         } catch (_) {}
       }
     }
+    this._syncVoiceMesh(snapshot);
     this.onState(snapshot);
   }
 
@@ -289,6 +298,7 @@ export class P2PNetworkManager {
       };
 
       peer.on('open', () => {
+        this._bindVoiceCallHandler(peer);
         this._connectToHost(hostPeerIdFor(code, epoch), false, finish);
       });
 
@@ -369,6 +379,7 @@ export class P2PNetworkManager {
       }
       if (msg.type === 'STATE_SYNC' && msg.state) {
         this.latestState = msg.state;
+        this._syncVoiceMesh(msg.state);
         this.onState(msg.state);
         return;
       }
@@ -479,6 +490,13 @@ export class P2PNetworkManager {
         );
         this.engine.markPlayerConnected(oldHostId, false);
         this._bindHostPeerEvents(newPeer);
+        this._bindVoiceCallHandler(newPeer);
+        if (this.voiceActive) {
+          this.sendAction({
+            type: 'UPDATE_VOICE',
+            payload: { voicePeerId: newPeer.id, voiceActive: true, voiceMuted: this.voiceMuted },
+          });
+        }
         this.onStatus({
           connected: true,
           role: 'HOST',
@@ -539,7 +557,156 @@ export class P2PNetworkManager {
     }
   }
 
+  // --------------------------------------------------------------------------
+  // WEBRTC P2P VOICE CHAT (FULL MESH AUDIO OVER PEERJS)
+  // --------------------------------------------------------------------------
+
+  async toggleVoiceMic() {
+    if (this.mode !== 'online' || !this.peer || this.peer.destroyed) {
+      this.onError('Voice Chat chỉ khả dụng trong phòng chơi Online WebRTC.');
+      return { active: false, muted: false };
+    }
+
+    // Nếu đã bật Voice -> bật/tắt tiếng nhanh (Mute/Unmute)
+    if (this.voiceActive && this.localStream) {
+      this.voiceMuted = !this.voiceMuted;
+      for (const track of this.localStream.getAudioTracks()) {
+        track.enabled = !this.voiceMuted;
+      }
+      this.sendAction({
+        type: 'UPDATE_VOICE',
+        payload: { voicePeerId: this.peer.id, voiceActive: true, voiceMuted: this.voiceMuted },
+      });
+      this.onVoiceChange({ active: true, muted: this.voiceMuted });
+      return { active: true, muted: this.voiceMuted };
+    }
+
+    // Lần đầu bật Voice -> xin quyền micro
+    if (!navigator.mediaDevices?.getUserMedia) {
+      this.onError('Trình duyệt không hỗ trợ micro (cần truy cập qua HTTPS).');
+      return { active: false, muted: false };
+    }
+
+    try {
+      this.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        video: false,
+      });
+      this.voiceActive = true;
+      this.voiceMuted = false;
+
+      this.sendAction({
+        type: 'UPDATE_VOICE',
+        payload: { voicePeerId: this.peer.id, voiceActive: true, voiceMuted: false },
+      });
+
+      if (this.latestState) {
+        this._syncVoiceMesh(this.latestState, true);
+      }
+      this.onVoiceChange({ active: true, muted: false });
+      return { active: true, muted: false };
+    } catch (err) {
+      this.onError(`Không thể mở micro: ${err.message || 'Bạn chưa cấp quyền Micro.'}`);
+      return { active: false, muted: false };
+    }
+  }
+
+  leaveVoiceChat() {
+    this.voiceActive = false;
+    this.voiceMuted = false;
+    if (this.localStream) {
+      for (const track of this.localStream.getTracks()) {
+        try { track.stop(); } catch (_) {}
+      }
+      this.localStream = null;
+    }
+    for (const [pid, entry] of this.voiceCalls.entries()) {
+      try { entry.call.close(); } catch (_) {}
+      if (entry.audioEl) entry.audioEl.remove();
+    }
+    this.voiceCalls.clear();
+
+    if (this.mode === 'online' && this.latestState) {
+      this.sendAction({
+        type: 'UPDATE_VOICE',
+        payload: { voicePeerId: null, voiceActive: false, voiceMuted: false },
+      });
+    }
+    this.onVoiceChange({ active: false, muted: false });
+  }
+
+  _bindVoiceCallHandler(peer) {
+    peer.on('call', (call) => {
+      // Trả lời bằng localStream nếu đã bật mic, hoặc trả lời chế độ nghe nếu chưa bật mic
+      try {
+        call.answer(this.localStream || undefined);
+      } catch (_) {}
+      this._attachVoiceCall(call);
+    });
+  }
+
+  _syncVoiceMesh(state, forceCallAll = false) {
+    if (this.mode !== 'online' || !this.voiceActive || !this.localStream || !this.peer || this.peer.destroyed) {
+      return;
+    }
+    const myPeerId = this.peer.id;
+    const activeVoicePeers = new Set();
+
+    for (const p of Object.values(state.players || {})) {
+      if (!p || p.isBot || p.id === this.myPlayerId || !p.voiceActive || !p.voicePeerId) continue;
+      activeVoicePeers.add(p.voicePeerId);
+
+      // Quy ước tie-break để tránh 2 máy gọi chồng nhau, hoặc gọi luôn khi mới bật mic
+      if (!this.voiceCalls.has(p.voicePeerId) && (forceCallAll || myPeerId < p.voicePeerId)) {
+        try {
+          const call = this.peer.call(p.voicePeerId, this.localStream);
+          if (call) this._attachVoiceCall(call);
+        } catch (_) {}
+      }
+    }
+
+    // Dọn dẹp cuộc gọi của người đã rời voice
+    for (const [remotePeerId, entry] of this.voiceCalls.entries()) {
+      if (!activeVoicePeers.has(remotePeerId)) {
+        try { entry.call.close(); } catch (_) {}
+        if (entry.audioEl) entry.audioEl.remove();
+        this.voiceCalls.delete(remotePeerId);
+      }
+    }
+  }
+
+  _attachVoiceCall(call) {
+    const remotePeerId = call.peer;
+    if (this.voiceCalls.has(remotePeerId)) {
+      const old = this.voiceCalls.get(remotePeerId);
+      if (old.audioEl) old.audioEl.remove();
+    }
+
+    const audioEl = document.createElement('audio');
+    audioEl.autoplay = true;
+    audioEl.playsInline = true;
+    audioEl.style.display = 'none';
+    document.body.appendChild(audioEl);
+
+    this.voiceCalls.set(remotePeerId, { call, audioEl });
+
+    call.on('stream', (remoteStream) => {
+      audioEl.srcObject = remoteStream;
+      audioEl.play().catch(() => {});
+    });
+
+    const cleanup = () => {
+      if (this.voiceCalls.get(remotePeerId)?.call === call) {
+        audioEl.remove();
+        this.voiceCalls.delete(remotePeerId);
+      }
+    };
+    call.on('close', cleanup);
+    call.on('error', cleanup);
+  }
+
   disconnect() {
+    this.leaveVoiceChat();
     this._intentionalClose = true;
     this._migrating = false;
     this._stopHeartbeat();

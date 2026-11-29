@@ -204,6 +204,9 @@ export class GameRoomController {
       isBot,
       connected: true,
       doublesCount: 0,
+      voicePeerId: null,
+      voiceActive: false,
+      voiceMuted: false,
     };
     this.state.turnOrder.push(id);
     this._log(`${this.state.players[id].name} đã tham gia phòng.`, 'success');
@@ -308,9 +311,21 @@ export class GameRoomController {
         return this._handleSendEmote(actorId, action.payload?.text);
       case 'SEND_CHAT':
         return this._handleSendChat(actorId, action.payload?.text);
+      case 'UPDATE_VOICE':
+        return this._handleUpdateVoice(actorId, action.payload || {});
       default:
         return { ok: false, error: `Không hỗ trợ action: ${action.type}` };
     }
+  }
+
+  _handleUpdateVoice(playerId, { voicePeerId, voiceActive, voiceMuted }) {
+    const p = this.state.players[playerId];
+    if (!p) return { ok: false };
+    if (voicePeerId !== undefined) p.voicePeerId = voicePeerId;
+    if (voiceActive !== undefined) p.voiceActive = Boolean(voiceActive);
+    if (voiceMuted !== undefined) p.voiceMuted = Boolean(voiceMuted);
+    this._emit('VOICE_UPDATED', { playerId, voiceActive: p.voiceActive, voiceMuted: p.voiceMuted });
+    return { ok: true };
   }
 
   _handleSendEmote(playerId, text) {

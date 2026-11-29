@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { GAME_CONFIG, PHASES } from './data.js?v=20';
-import { GameRoomController } from './engine.js?v=33';
+import { GameRoomController } from './engine.js?v=34';
 
 const ICE_CONFIG = {
   iceServers: [

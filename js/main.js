@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=20';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=33';
-import { GameUI } from './ui.js?v=33';
+import { P2PNetworkManager } from './network.js?v=34';
+import { GameUI } from './ui.js?v=34';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let lastAudioSeq = 0;

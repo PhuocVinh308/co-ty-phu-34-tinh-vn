@@ -81,6 +81,7 @@ export class GameUI {
     this.hoppingPlayerId = null;
     this._moveAnimInterval = null;
     this._auctionTickInterval = null;
+    this._turnTimerInterval = null;
 
     // Trade composer local state
     this.tradeDraft = null;
@@ -836,6 +837,11 @@ export class GameUI {
 
     const bailCost = st.settings?.bailCost ?? GAME_CONFIG.BAIL_COST;
 
+    if (this._turnTimerInterval) {
+      clearInterval(this._turnTimerInterval);
+      this._turnTimerInterval = null;
+    }
+
     if (st.phase === PHASES.PRE_ROLL && canAct) {
       if (cur.inJail) {
         html += `<button data-act="ROLL_DICE" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold shadow transition">🎲 Tung đôi thoát tù (${cur.jailTurns + 1}/3)</button>`;
@@ -850,15 +856,32 @@ export class GameUI {
       }
       html += `<button data-open-build="true" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">🏗️ Xây nhà${buildBadge}</button>`;
     } else if (st.phase === PHASES.POST_ROLL_IDLE && canAct) {
-      html += `<button data-act="END_TURN" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-sm font-black shadow-lg transition">✅ KẾT THÚC LƯỢT</button>`;
+      const remSec = st.phaseDeadline ? Math.max(0, Math.ceil((st.phaseDeadline - Date.now()) / 1000)) : 60;
+      html += `<button data-act="END_TURN" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white text-sm font-black shadow-lg transition">✅ KẾT THÚC LƯỢT (<span id="end-turn-cd">${remSec}s</span>)</button>`;
       html += `<button data-open-build="true" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow transition">🏗️ Xây nhà${buildBadge}</button>`;
     } else if (st.phase === PHASES.MOVING_ANIMATION) {
       html = `<span class="text-xs font-bold text-slate-600 animate-pulse">Quân cờ đang di chuyển...</span>`;
+    } else if (st.phase === PHASES.POST_ROLL_IDLE && st.phaseDeadline) {
+      const remSec = Math.max(0, Math.ceil((st.phaseDeadline - Date.now()) / 1000));
+      html = `<span class="text-xs font-semibold text-slate-600">Đang chờ ${esc(cur.name)} kết thúc lượt (<strong id="end-turn-cd" class="text-amber-700">${remSec}s</strong>)...</span>`;
     } else {
       html = `<span class="text-xs font-semibold text-slate-500">Đang chờ ${esc(cur.name)} thao tác...</span>`;
     }
 
     actionsEl.innerHTML = html;
+
+    if (st.phase === PHASES.POST_ROLL_IDLE && st.phaseDeadline) {
+      this._turnTimerInterval = setInterval(() => {
+        const cd = document.getElementById('end-turn-cd');
+        if (!cd || !this.state?.phaseDeadline) {
+          clearInterval(this._turnTimerInterval);
+          this._turnTimerInterval = null;
+          return;
+        }
+        const rem = Math.max(0, Math.ceil((this.state.phaseDeadline - Date.now()) / 1000));
+        cd.textContent = `${rem}s`;
+      }, 500);
+    }
 
     actionsEl.querySelectorAll('[data-act]').forEach((btn) => {
       btn.addEventListener('click', () => {

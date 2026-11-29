@@ -135,6 +135,11 @@ export class GameRoomController {
         ? Math.max(500, this.state.phaseDeadline - Date.now())
         : GAME_CONFIG.AUCTION_TIMER_MS;
       this._phaseTimer = setTimeout(() => this._finalizeAuction(), remaining);
+    } else if (this.state.phase === PHASES.POST_ROLL_IDLE) {
+      const remaining = this.state.phaseDeadline
+        ? Math.max(500, this.state.phaseDeadline - Date.now())
+        : 60000;
+      this._phaseTimer = setTimeout(() => this._onPostRollTimeout(), remaining);
     }
 
     this._scheduleBotIfNeeded();
@@ -564,9 +569,7 @@ export class GameRoomController {
         return { ok: true };
       }
       this._log(`${p.name} tung [${d1}-${d2}] không ra đôi (lượt ${p.jailTurns}/${GAME_CONFIG.MAX_JAIL_TURNS} trong Tạm Giam).`, 'warn');
-      this.state.phase = PHASES.POST_ROLL_IDLE;
-      this._emit('DICE_ROLLED', { playerId, dice: [d1, d2], stayedInJail: true });
-      this._scheduleBotIfNeeded();
+      this._enterPostRollIdle('DICE_ROLLED', { playerId, dice: [d1, d2], stayedInJail: true });
       return { ok: true };
     }
 
@@ -759,14 +762,14 @@ export class GameRoomController {
       this.state.hasRolled = false;
       this.state.builtThisTurn = false;
       this.state.landedOwnTileId = null;
+      this.state.phaseDeadline = null;
       this.state.phase = PHASES.PRE_ROLL;
       this._log(`${p.name} được tung tiếp xúc xắc do vừa tung đôi!`, 'success');
       this._emit('EXTRA_TURN', { playerId: p.id });
+      this._scheduleBotIfNeeded();
     } else {
-      this.state.phase = PHASES.POST_ROLL_IDLE;
-      this._emit('TURN_IDLE', { playerId: p.id });
+      this._enterPostRollIdle('TURN_IDLE', { playerId: p.id });
     }
-    this._scheduleBotIfNeeded();
   }
 
   // --------------------------------------------------------------------------
@@ -1549,6 +1552,23 @@ export class GameRoomController {
   // END TURN
   // --------------------------------------------------------------------------
 
+  _enterPostRollIdle(eventType = 'TURN_IDLE', payload = null) {
+    this.state.phase = PHASES.POST_ROLL_IDLE;
+    this.state.phaseDeadline = Date.now() + 60000;
+    this._clearTimers();
+    this._phaseTimer = setTimeout(() => this._onPostRollTimeout(), 60000);
+    this._emit(eventType, payload);
+    this._scheduleBotIfNeeded();
+  }
+
+  _onPostRollTimeout() {
+    this._phaseTimer = null;
+    if (this.state.phase !== PHASES.POST_ROLL_IDLE) return;
+    const cur = this.getCurrentPlayer();
+    this._log(`⏱️ Quá 60 giây không thao tác — tự động kết thúc lượt của ${cur?.name || 'người chơi'}!`, 'warn');
+    this._advanceTurn();
+  }
+
   _handleEndTurn(playerId) {
     if (this.state.phase !== PHASES.POST_ROLL_IDLE || playerId !== this.getCurrentPlayerId()) {
       return { ok: false, error: 'Không thể kết thúc lượt lúc này.' };
@@ -1558,6 +1578,8 @@ export class GameRoomController {
   }
 
   _advanceTurn() {
+    this._clearTimers();
+    this.state.phaseDeadline = null;
     if (this._checkGameOver()) return;
     const n = this.state.turnOrder.length;
     let nextIdx = this.state.currentTurnIndex;

@@ -77,13 +77,26 @@ body {
   }
 }
 
-/* Góc nhìn 2.5D Isometric cân đối: nhìn trọn đủ cả 44 ô + cạnh bàn cờ dày nổi khối 3D */
+/* Góc nhìn 2.5D Isometric cân đối: nhìn trọn đủ cả 44 ô + hỗ trợ xoay 360° riêng cho từng người chơi */
 .board-viewport.view-3d .board-wrapper {
-  transform: rotateX(24deg) scale(0.84) translateY(-28px);
+  transform: rotateX(var(--board-tilt-x, 24deg)) rotateZ(var(--board-rot-z, 0deg)) scale(0.82) translateY(-18px);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
     0 10px 0 #162922,
     0 12px 0 rgba(217, 164, 65, 0.55),
     0 38px 70px rgba(0, 0, 0, 0.78);
+}
+
+.board-viewport.view-3d.dragging-3d .board-wrapper,
+.board-viewport.view-3d.dragging-3d .center-controls-upright,
+.board-viewport.view-3d.dragging-3d .player-token,
+.board-viewport.view-3d.dragging-3d .buildings-container {
+  transition: none !important;
+}
+
+.board-viewport.view-3d .center-controls-upright {
+  transform: rotateZ(calc(var(--board-rot-z, 0deg) * -1));
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .monopoly-board {
@@ -102,23 +115,24 @@ body {
 .board-viewport.view-3d .player-token,
 .board-viewport.view-3d .buildings-container {
   transform-origin: bottom center;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .board-viewport.view-3d .player-token {
-  transform: rotateX(-24deg) translateY(-14px) scale(1.24);
+  transform: rotateZ(calc(var(--board-rot-z, 0deg) * -1)) rotateX(calc(var(--board-tilt-x, 24deg) * -1)) translateY(-14px) scale(1.24);
 }
 
 .board-viewport.view-3d .player-token.active-turn {
-  transform: rotateX(-24deg) translateY(-18px) scale(1.36);
+  transform: rotateZ(calc(var(--board-rot-z, 0deg) * -1)) rotateX(calc(var(--board-tilt-x, 24deg) * -1)) translateY(-18px) scale(1.36);
 }
 
 .board-viewport.view-3d .buildings-container {
-  transform: translateX(-50%) rotateX(-24deg) translateY(-6px);
+  transform: translateX(-50%) rotateZ(calc(var(--board-rot-z, 0deg) * -1)) rotateX(calc(var(--board-tilt-x, 24deg) * -1)) translateY(-6px);
 }
 
 .board-viewport.view-3d .tile-side-left .buildings-container,
 .board-viewport.view-3d .tile-side-right .buildings-container {
-  transform: rotateX(-24deg) translateY(-6px);
+  transform: rotateZ(calc(var(--board-rot-z, 0deg) * -1)) rotateX(calc(var(--board-tilt-x, 24deg) * -1)) translateY(-6px);
 }
 
 .board-center {

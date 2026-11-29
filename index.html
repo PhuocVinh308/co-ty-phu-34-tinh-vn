@@ -17,7 +17,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <!-- Custom Board CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=40" />
+  <link rel="stylesheet" href="./css/style.css?v=42" />
 </head>
 <body class="antialiased selection:bg-amber-500/30">
 
@@ -278,6 +278,12 @@
         <button id="btn-leave-voice" class="hidden px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-xs font-bold transition" title="Ngắt Call">📴</button>
         <button id="btn-toggle-fullscreen" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-black shadow transition">⛶ Toàn màn hình</button>
         <button id="btn-toggle-3d" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">📐 Góc nhìn 3D</button>
+        <div id="controls-3d-rotate" class="hidden items-center gap-1 bg-slate-800/90 border border-amber-400/40 rounded-lg px-1.5 py-0.5 shadow">
+          <button id="btn-rot-left" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-amber-300 text-xs font-black" title="Xoay trái 90°">⟲</button>
+          <button id="btn-rot-auto" class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10.5px] font-black transition" title="Tự xoay bàn cờ 3D theo vị trí quân của bạn">🎯 Theo quân</button>
+          <button id="btn-rot-right" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-amber-300 text-xs font-black" title="Xoay phải 90°">⟳</button>
+          <button id="btn-rot-reset" class="px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-300 text-[10.5px] font-bold" title="Đưa về góc 0°">0°</button>
+        </div>
         <button id="btn-open-build" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">🏗️ Xây nhà</button>
         <button id="btn-open-deeds" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow">📜 Sổ Bằng Khoán</button>
         <button id="btn-hud-copy-link" class="hidden px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold">📋 Link mời</button>
@@ -361,8 +367,8 @@
               </div>
             </div>
 
-            <!-- Vùng giữa trong suốt để lộ trọn bản đồ Việt Nam + Xúc xắc 3D & Điều khiển -->
-            <div class="relative z-10 my-auto py-1 flex flex-col items-center justify-center gap-2">
+            <!-- Vùng giữa trong suốt để lộ trọn bản đồ Việt Nam + Xúc xắc 3D & Điều khiển (luôn xoay thẳng mặt người chơi) -->
+            <div class="center-controls-upright relative z-10 my-auto py-1 flex flex-col items-center justify-center gap-2">
               <div id="center-dice" class="relative z-10 flex items-center justify-center gap-6 py-1" title="Bấm trực tiếp vào xúc xắc để tung khi tới lượt!"></div>
               <div id="center-turn-banner" class="relative z-10 bg-white/95 backdrop-blur-md px-4 py-1.5 rounded-2xl border-2 border-amber-400 shadow-lg"></div>
               <div id="center-actions" class="relative z-10 flex flex-wrap items-center justify-center gap-2"></div>
@@ -485,6 +491,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=40"></script>
+  <script type="module" src="./js/main.js?v=42"></script>
 </body>
 </html>

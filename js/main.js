@@ -10,6 +10,51 @@ import { GameUI } from './ui.js?v=40';
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;
 let lastAudioSeq = 0;
+let boardRotZ = 0;
+let autoRotate3D = true;
+
+function applyBoardRotZ(deg) {
+  boardRotZ = deg;
+  const vp = document.getElementById('board-viewport');
+  if (vp) vp.style.setProperty('--board-rot-z', `${boardRotZ}deg`);
+}
+
+function rotateBoardShortestTo(targetMod360) {
+  const curMod = ((boardRotZ % 360) + 360) % 360;
+  const tgtMod = ((targetMod360 % 360) + 360) % 360;
+  let diff = tgtMod - curMod;
+  if (diff > 180) diff -= 360;
+  if (diff < -180) diff += 360;
+  applyBoardRotZ(boardRotZ + diff);
+}
+
+function syncAutoRotate3D(state) {
+  const vp = document.getElementById('board-viewport');
+  if (!vp || !vp.classList.contains('view-3d') || !autoRotate3D || !state) return;
+  let focusId = net.myPlayerId;
+  if (net.mode === 'offline') {
+    const curId = state.turnOrder?.[state.currentTurnIndex];
+    const curP = state.players?.[curId];
+    if (curP && !curP.isBot && !curP.bankrupt) focusId = curId;
+  }
+  const me = state.players?.[focusId];
+  if (!me || me.bankrupt) return;
+  const pos = me.position ?? 0;
+  let targetAngle = 0;
+  if (pos >= 11 && pos <= 21) targetAngle = -90;
+  else if (pos >= 22 && pos <= 32) targetAngle = -180;
+  else if (pos >= 33 && pos <= 43) targetAngle = -270;
+  rotateBoardShortestTo(targetAngle);
+}
+
+function updateAutoRotBtnUI() {
+  const btn = document.getElementById('btn-rot-auto');
+  if (!btn) return;
+  btn.classList.toggle('bg-emerald-600', autoRotate3D);
+  btn.classList.toggle('text-white', autoRotate3D);
+  btn.classList.toggle('bg-slate-700', !autoRotate3D);
+  btn.classList.toggle('text-slate-300', !autoRotate3D);
+}
 
 function showToast(msg, type = 'info') {
   const root = document.getElementById('toast-root');
@@ -238,6 +283,7 @@ function renderScreenForState(state) {
       mode: net.mode,
       onStepHop: (stepIdx) => sound.stepHop(stepIdx),
     });
+    syncAutoRotate3D(state);
   }
 }
 
@@ -598,10 +644,11 @@ function initLobbyUI() {
   });
   document.addEventListener('fullscreenchange', syncFsLabel);
 
-  // Bật/Tắt Góc nhìn bàn cờ 2.5D Isometric
+  // Bật/Tắt Góc nhìn bàn cờ 2.5D Isometric + Xoay 3D cá nhân
   document.getElementById('btn-toggle-3d')?.addEventListener('click', (e) => {
     sound.click();
     const vp = document.getElementById('board-viewport');
+    const rotCtrl = document.getElementById('controls-3d-rotate');
     if (!vp) return;
     const is3d = vp.classList.toggle('view-3d');
     e.currentTarget.textContent = is3d ? '📐 Góc nhìn 2D' : '📐 Góc nhìn 3D';
@@ -609,7 +656,85 @@ function initLobbyUI() {
     e.currentTarget.classList.toggle('text-slate-950', is3d);
     e.currentTarget.classList.toggle('bg-indigo-600', !is3d);
     e.currentTarget.classList.toggle('text-white', !is3d);
+    if (rotCtrl) {
+      rotCtrl.classList.toggle('hidden', !is3d);
+      rotCtrl.classList.toggle('flex', is3d);
+    }
+    if (is3d) {
+      syncAutoRotate3D(net.state);
+    } else {
+      applyBoardRotZ(0);
+    }
   });
+
+  document.getElementById('btn-rot-left')?.addEventListener('click', () => {
+    sound.click();
+    autoRotate3D = false;
+    updateAutoRotBtnUI();
+    applyBoardRotZ(boardRotZ - 90);
+  });
+
+  document.getElementById('btn-rot-right')?.addEventListener('click', () => {
+    sound.click();
+    autoRotate3D = false;
+    updateAutoRotBtnUI();
+    applyBoardRotZ(boardRotZ + 90);
+  });
+
+  document.getElementById('btn-rot-reset')?.addEventListener('click', () => {
+    sound.click();
+    autoRotate3D = false;
+    updateAutoRotBtnUI();
+    rotateBoardShortestTo(0);
+  });
+
+  document.getElementById('btn-rot-auto')?.addEventListener('click', () => {
+    sound.click();
+    autoRotate3D = !autoRotate3D;
+    updateAutoRotBtnUI();
+    if (autoRotate3D) {
+      syncAutoRotate3D(net.state);
+      showToast('🎯 Đã bật tự xoay bàn cờ 3D theo vị trí quân của bạn!', 'success');
+    } else {
+      showToast('✋ Đã chuyển sang xoay 3D thủ công (dùng nút ⟲ ⟳ hoặc kéo chuột phải).', 'info');
+    }
+  });
+
+  // Cho phép giữ chuột phải (hoặc kéo vùng trống quanh bàn cờ) để xoay bàn 3D tự do theo góc cá nhân
+  const vpEl = document.getElementById('board-viewport');
+  if (vpEl) {
+    let dragging = false;
+    let startX = 0;
+    let startRot = 0;
+    vpEl.addEventListener('contextmenu', (e) => {
+      if (vpEl.classList.contains('view-3d')) e.preventDefault();
+    });
+    vpEl.addEventListener('pointerdown', (e) => {
+      if (!vpEl.classList.contains('view-3d')) return;
+      const isRightBtn = e.button === 2;
+      const isOutsideTile = e.target === vpEl;
+      if (!isRightBtn && !isOutsideTile) return;
+      dragging = true;
+      startX = e.clientX;
+      startRot = boardRotZ;
+      autoRotate3D = false;
+      updateAutoRotBtnUI();
+      vpEl.classList.add('dragging-3d');
+      vpEl.setPointerCapture?.(e.pointerId);
+    });
+    vpEl.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      applyBoardRotZ(startRot + dx * 0.45);
+    });
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      vpEl.classList.remove('dragging-3d');
+    };
+    vpEl.addEventListener('pointerup', endDrag);
+    vpEl.addEventListener('pointercancel', endDrag);
+  }
 
   // Báo rời phòng ngay lập tức nếu người chơi đóng tab / tải lại trang
   window.addEventListener('beforeunload', () => {

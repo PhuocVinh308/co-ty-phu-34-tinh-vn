@@ -148,10 +148,10 @@
             <div>
               <label class="text-[10.5px] text-slate-400 block mb-0.5">🔨 Đấu giá bỏ qua</label>
               <select id="cfg-auction" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white font-bold">
-                <option value="10" selected>Bật (10 giây)</option>
+                <option value="0" selected>Không đấu giá (Mặc định)</option>
+                <option value="10">Bật (10 giây)</option>
                 <option value="5">Bật nhanh (5 giây)</option>
                 <option value="15">Bật chậm (15 giây)</option>
-                <option value="0">Tắt đấu giá</option>
               </select>
             </div>
           </div>
@@ -370,6 +370,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=17"></script>
+  <script type="module" src="./js/main.js?v=18"></script>
 </body>
 </html>

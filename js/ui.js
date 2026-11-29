@@ -777,6 +777,7 @@ export class GameUI {
                   </div>
                   <div class="text-[10px] text-slate-400">
                     ${p.bankrupt ? '💀 Phá sản' : p.inJail ? `🔒 Tạm giam (${p.jailTurns}/3)` : `📍 ${esc(TILES[p.position]?.shortName || '')}`}
+                    ${!p.bankrupt && st.settings?.requireLapOneToBuy !== false && (p.lapsCompleted || 0) < 1 ? ' • <span class="text-amber-400 font-bold">Vòng 1</span>' : ''}
                     ${p.jailCards > 0 ? ` • 📜x${p.jailCards}` : ''}
                   </div>
                 </div>

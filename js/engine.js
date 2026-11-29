@@ -52,7 +52,8 @@ export class GameRoomController {
         goSalary: GAME_CONFIG.GO_SALARY,
         bailCost: GAME_CONFIG.BAIL_COST,
         buildRule: 'vn_traditional', // 'vn_traditional' | 'free_fast' | 'monopoly_strict'
-        enableAuction: true,
+        enableAuction: false,
+        requireLapOneToBuy: true,
         auctionTimerSec: 10,
         rentMultiplier: 1,
       },
@@ -195,6 +196,7 @@ export class GameRoomController {
       tokenImage: token.image || null,
       money: this.state.settings?.startingMoney ?? GAME_CONFIG.STARTING_MONEY,
       position: 0,
+      lapsCompleted: 0,
       inJail: false,
       jailTurns: 0,
       jailCards: 0,
@@ -373,6 +375,9 @@ export class GameRoomController {
     }
     if (partial.enableAuction !== undefined) {
       s.enableAuction = Boolean(partial.enableAuction);
+    }
+    if (partial.requireLapOneToBuy !== undefined) {
+      s.requireLapOneToBuy = Boolean(partial.requireLapOneToBuy);
     }
     if (partial.auctionTimerSec !== undefined) {
       s.auctionTimerSec = Math.max(5, Math.min(30, Number(partial.auctionTimerSec) || 10));
@@ -595,7 +600,11 @@ export class GameRoomController {
       if (passedGo) {
         const salary = this.state.settings?.goSalary ?? GAME_CONFIG.GO_SALARY;
         p.money += salary;
-        this._log(`${p.name} đi qua ô XUẤT PHÁT, nhận +${formatMoney(salary)}!`, 'success');
+        p.lapsCompleted = (p.lapsCompleted || 0) + 1;
+        const unlockNote = p.lapsCompleted === 1 && this.state.settings?.requireLapOneToBuy !== false
+          ? ' — Đã hết Vòng 1, mở khóa quyền MUA ĐẤT!'
+          : '';
+        this._log(`${p.name} qua ô XUẤT PHÁT (Vòng ${p.lapsCompleted}), nhận +${formatMoney(salary)}${unlockNote}`, 'success');
       }
     }
 
@@ -644,6 +653,11 @@ export class GameRoomController {
     if (tile.type === 'province') {
       const prop = this.state.properties[tile.id];
       if (!prop.ownerId) {
+        if (this.state.settings?.requireLapOneToBuy !== false && (p.lapsCompleted || 0) < 1) {
+          this._log(`${p.name} ghé ${tile.name} (đang Vòng 1 — cần hoàn thành Vòng 1 qua Xuất Phát mới được mua đất).`, 'info');
+          this._afterTileResolution();
+          return;
+        }
         this.state.pendingBuy = { playerId, tileId: tile.id, mode: 'BUY' };
         this.state.phase = PHASES.BUY_OR_PASS;
         this._emit('LANDED_UNOWNED', { playerId, tileId: tile.id });

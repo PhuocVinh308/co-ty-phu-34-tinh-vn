@@ -1032,10 +1032,79 @@ body {
   transition: opacity 0.25s ease, transform 0.25s ease;
 }
 
+.card-reveal-stage.is-picking .shuffle-deck-overlay,
 .card-reveal-stage.is-dealt .shuffle-deck-overlay {
   opacity: 0;
   transform: scale(0.82);
   pointer-events: none;
+}
+
+/* Giai đoạn 2: Xòe quạt 3 lá bài úp cho người chơi TỰ CHỌN BỐC */
+.pick-fan-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.86);
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.card-reveal-stage.is-picking .pick-fan-overlay {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.card-reveal-stage.is-dealt .pick-fan-overlay {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.12);
+}
+
+.pick-fan-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0px;
+  padding: 16px 0;
+}
+
+.pick-card-btn {
+  width: 118px;
+  height: 172px;
+  border-radius: 14px;
+  border: 2.5px solid #fde047;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+  position: relative;
+  margin: 0 -14px;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease, border-color 0.2s ease;
+}
+
+.pick-card-btn.chance {
+  background-image: linear-gradient(to top, rgba(69, 26, 3, 0.7), transparent 60%), url('../assets/card_chance.jpg');
+}
+
+.pick-card-btn.chest {
+  background-image: linear-gradient(to top, rgba(6, 78, 59, 0.7), transparent 60%), url('../assets/card_chest.jpg');
+}
+
+.pick-card-btn:nth-child(1) { transform: rotate(-14deg) translateY(10px); }
+.pick-card-btn:nth-child(2) { transform: rotate(0deg) translateY(-6px); z-index: 2; }
+.pick-card-btn:nth-child(3) { transform: rotate(14deg) translateY(10px); }
+
+.pick-card-btn:hover {
+  transform: translateY(-28px) scale(1.12) rotate(0deg) !important;
+  z-index: 10 !important;
+  border-color: #ffffff;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.85), 0 20px 35px rgba(0, 0, 0, 0.75);
 }
 
 .shuffle-pile {

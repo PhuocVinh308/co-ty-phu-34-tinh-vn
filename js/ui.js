@@ -1451,7 +1451,19 @@ export class GameUI {
             <div class="shuffle-card ${deckKey}"></div>
           </div>
           <div class="mt-4 px-4 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/70 text-amber-300 text-xs font-black tracking-wider shadow-xl animate-pulse">
-            🃏 Đang xào &amp; bốc thẻ ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
+            🃏 Đang xào bộ bài ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
+          </div>
+        </div>
+
+        <!-- Giai đoạn 2: Xòe 3 lá cho người chơi tự chọn bốc -->
+        <div class="pick-fan-overlay">
+          <div class="pick-fan-row">
+            <button type="button" data-pick-card="0" class="pick-card-btn ${deckKey}" title="Bốc lá bên trái"></button>
+            <button type="button" data-pick-card="1" class="pick-card-btn ${deckKey}" title="Bốc lá ở giữa"></button>
+            <button type="button" data-pick-card="2" class="pick-card-btn ${deckKey}" title="Bốc lá bên phải"></button>
+          </div>
+          <div class="mt-3 px-4 py-1.5 rounded-full bg-slate-950/90 border border-amber-300 text-amber-200 text-xs font-black tracking-wide shadow-xl">
+            ${canAct ? '👆 Chọn 1 lá bài để bốc!' : `⏳ Đang chờ ${esc(p.name)} bốc bài...`}
           </div>
         </div>
 
@@ -1507,20 +1519,43 @@ export class GameUI {
       </div>
     `;
 
-    // 3 giai đoạn: Xào bài (0-900ms) -> Bốc 1 lá bay lên (900ms) -> Lật 3D 180° bung hào quang (1250ms)
+    // 3 giai đoạn: Xào bài (0-850ms) -> Xòe 3 lá cho người chơi tự bấm bốc -> Lật 3D 180° bung hào quang
+    let picked = false;
+    const revealPickedCard = () => {
+      if (picked) return;
+      picked = true;
+      const stage = document.getElementById('card-reveal-stage');
+      if (!stage) return;
+      stage.classList.remove('is-picking');
+      stage.classList.add('is-dealt');
+      sound.click();
+      setTimeout(() => {
+        const stEl = document.getElementById('card-reveal-stage');
+        if (stEl) {
+          stEl.classList.add('is-flipped');
+          sound.cardFlip();
+        }
+      }, 280);
+    };
+
+    host.querySelectorAll('[data-pick-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (canAct) revealPickedCard();
+      });
+    });
+
     sound.cardShuffle();
     requestAnimationFrame(() => {
       setTimeout(() => {
         const stage = document.getElementById('card-reveal-stage');
-        if (stage) stage.classList.add('is-dealt');
-      }, 900);
-      setTimeout(() => {
-        const stage = document.getElementById('card-reveal-stage');
-        if (stage) {
-          stage.classList.add('is-flipped');
-          sound.cardFlip();
+        if (stage && !picked) {
+          stage.classList.add('is-picking');
+          // Nếu là Bot hoặc người xem thì tự mở sau 650ms
+          if (!canAct) {
+            setTimeout(revealPickedCard, 650);
+          }
         }
-      }, 1260);
+      }, 850);
     });
 
     host.querySelector('#btn-ack-card')?.addEventListener('click', () => {

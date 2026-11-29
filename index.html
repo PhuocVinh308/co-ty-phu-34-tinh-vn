@@ -225,6 +225,7 @@
         <div class="text-xs text-slate-400">Gửi link mời cho bạn bè vào cùng phòng (tối đa 6 người):</div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="btn-waiting-voice" class="px-3 py-2 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400/50 text-emerald-300 font-black text-xs">🎙️ Bật Voice</button>
+          <button id="btn-waiting-cam" class="px-3 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/40 border border-sky-400/50 text-sky-300 font-black text-xs">📹 Video Call</button>
           <button id="btn-copy-invite" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs">📋 Copy link mời</button>
         </div>
       </div>
@@ -260,7 +261,8 @@
 
       <div class="flex items-center gap-2">
         <button id="btn-toggle-voice" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-700 border border-emerald-500/40 text-emerald-300 text-xs font-black shadow transition">🎙️ Bật Voice</button>
-        <button id="btn-leave-voice" class="hidden px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-xs font-bold transition" title="Ngắt Voice Chat">📴</button>
+        <button id="btn-toggle-cam" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 text-xs font-black shadow transition">📹 Video Call</button>
+        <button id="btn-leave-voice" class="hidden px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-xs font-bold transition" title="Ngắt Call">📴</button>
         <button id="btn-toggle-fullscreen" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-black shadow transition">⛶ Toàn màn hình</button>
         <button id="btn-toggle-3d" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition">📐 Góc nhìn 3D</button>
         <button id="btn-open-build" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow">🏗️ Xây nhà</button>
@@ -387,6 +389,15 @@
     </main>
   </section>
 
+  <!-- Floating Real-Time Video Call Dock -->
+  <div id="video-call-dock" class="hidden fixed bottom-3 left-3 z-[75] bg-slate-950/90 backdrop-blur-md border border-sky-500/50 rounded-2xl p-2 shadow-2xl max-w-[92vw]">
+    <div class="flex items-center justify-between gap-3 px-1 pb-1.5 text-[10.5px] font-black text-sky-300">
+      <span>📹 CALL REAL-TIME</span>
+      <button id="btn-minimize-call" class="text-slate-400 hover:text-white px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">Thu gọn</button>
+    </div>
+    <div id="video-call-grid" class="flex flex-wrap gap-2"></div>
+  </div>
+
   <!-- ======================================================================
        MODALS OVERLAYS (PHASE MODALS, TITLE DEED, TRADE COMPOSER)
        ====================================================================== -->
@@ -396,6 +407,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=31"></script>
+  <script type="module" src="./js/main.js?v=32"></script>
 </body>
 </html>

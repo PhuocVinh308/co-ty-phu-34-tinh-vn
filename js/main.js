@@ -4,7 +4,7 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=20';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=31';
+import { P2PNetworkManager } from './network.js?v=32';
 import { GameUI } from './ui.js?v=31';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
@@ -98,17 +98,24 @@ const net = new P2PNetworkManager({
   onError: (errMsg) => {
     showToast(errMsg, 'error');
   },
-  onVoiceChange: ({ active, muted }) => {
-    syncVoiceButtons(active, muted);
+  onVoiceChange: ({ active, muted, cam }) => {
+    syncVoiceButtons(active, muted, cam);
+  },
+  onStreamsChange: (media) => {
+    renderVideoCallDock(media);
   },
 });
 
-function syncVoiceButtons(active, muted) {
+function syncVoiceButtons(active, muted, cam) {
   const hudBtn = document.getElementById('btn-toggle-voice');
+  const camBtn = document.getElementById('btn-toggle-cam');
   const leaveBtn = document.getElementById('btn-leave-voice');
   const waitBtn = document.getElementById('btn-waiting-voice');
+  const waitCamBtn = document.getElementById('btn-waiting-cam');
 
   const label = !active ? '🎙️ Bật Voice' : muted ? '🔇 Đang tắt Mic' : '🎙️ Mic: BẬT';
+  const camLabel = cam ? '📹 Cam: BẬT' : '📹 Video Call';
+
   if (hudBtn) {
     hudBtn.textContent = label;
     hudBtn.className = `px-2.5 py-1 rounded-lg text-xs font-black shadow transition ${
@@ -119,8 +126,65 @@ function syncVoiceButtons(active, muted) {
         : 'bg-emerald-600 hover:bg-emerald-500 text-white'
     }`;
   }
+  if (camBtn) {
+    camBtn.textContent = camLabel;
+    camBtn.className = `px-2.5 py-1 rounded-lg text-xs font-black shadow transition ${
+      cam
+        ? 'bg-sky-600 hover:bg-sky-500 text-white'
+        : 'bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300'
+    }`;
+  }
   if (leaveBtn) leaveBtn.classList.toggle('hidden', !active);
   if (waitBtn) waitBtn.textContent = label;
+  if (waitCamBtn) waitCamBtn.textContent = camLabel;
+}
+
+function renderVideoCallDock({ localStream, camActive, remotes = [] }) {
+  const dock = document.getElementById('video-call-dock');
+  const grid = document.getElementById('video-call-grid');
+  if (!dock || !grid) return;
+
+  const hasLocalVideo = Boolean(localStream && camActive && localStream.getVideoTracks().length > 0);
+  const remoteVideos = remotes.filter((r) => r.stream && r.stream.getVideoTracks().length > 0);
+
+  if (!hasLocalVideo && remoteVideos.length === 0) {
+    dock.classList.add('hidden');
+    grid.innerHTML = '';
+    return;
+  }
+
+  dock.classList.remove('hidden');
+  grid.innerHTML = '';
+
+  const makeTile = (label, stream, isLocal) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'relative w-36 h-28 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shadow-lg';
+    const vid = document.createElement('video');
+    vid.autoplay = true;
+    vid.playsInline = true;
+    vid.muted = isLocal;
+    vid.srcObject = stream;
+    vid.className = `w-full h-full object-cover ${isLocal ? 'scale-x-[-1]' : ''}`;
+    vid.play().catch(() => {});
+
+    const badge = document.createElement('div');
+    badge.className = 'absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-bold text-white truncate max-w-[92%]';
+    badge.textContent = label;
+
+    wrap.appendChild(vid);
+    wrap.appendChild(badge);
+    return wrap;
+  };
+
+  if (hasLocalVideo) {
+    const myName = net.latestState?.players?.[net.myPlayerId]?.name || 'Bạn';
+    grid.appendChild(makeTile(`${myName} (Bạn)`, localStream, true));
+  }
+
+  for (const r of remoteVideos) {
+    const remotePlayer = Object.values(net.latestState?.players || {}).find((p) => p.voicePeerId === r.peerId);
+    grid.appendChild(makeTile(remotePlayer?.name || 'Người chơi', r.stream, false));
+  }
 }
 
 function renderScreenForState(state) {
@@ -156,6 +220,10 @@ function renderScreenForState(state) {
     const hudVoiceBtn = document.getElementById('btn-toggle-voice');
     if (hudVoiceBtn) {
       hudVoiceBtn.classList.toggle('hidden', state.mode !== 'online');
+    }
+    const hudCamBtn = document.getElementById('btn-toggle-cam');
+    if (hudCamBtn) {
+      hudCamBtn.classList.toggle('hidden', state.mode !== 'online');
     }
 
     ui.render(state, {
@@ -418,12 +486,30 @@ function initLobbyUI() {
       showToast('Đã tạm tắt micro (Mute).', 'info');
     }
   };
+  const handleToggleCam = async () => {
+    sound.click();
+    const res = await net.toggleVideoCam();
+    if (res.cam) {
+      showToast('Đã bật Video Call Real-Time! 📹', 'success');
+    } else if (res.active) {
+      showToast('Đã tạm tắt Camera (vẫn giữ Voice).', 'info');
+    }
+  };
   document.getElementById('btn-toggle-voice')?.addEventListener('click', handleToggleVoice);
   document.getElementById('btn-waiting-voice')?.addEventListener('click', handleToggleVoice);
+  document.getElementById('btn-toggle-cam')?.addEventListener('click', handleToggleCam);
+  document.getElementById('btn-waiting-cam')?.addEventListener('click', handleToggleCam);
   document.getElementById('btn-leave-voice')?.addEventListener('click', () => {
     sound.click();
     net.leaveVoiceChat();
-    showToast('Đã thoát Voice Chat.', 'info');
+    showToast('Đã ngắt cuộc gọi.', 'info');
+  });
+
+  document.getElementById('btn-minimize-call')?.addEventListener('click', (e) => {
+    const grid = document.getElementById('video-call-grid');
+    if (!grid) return;
+    const collapsed = grid.classList.toggle('hidden');
+    e.currentTarget.textContent = collapsed ? 'Mở rộng' : 'Thu gọn';
   });
 
   // Mở Sổ Bằng Khoán (Portfolio)

@@ -207,6 +207,7 @@ export class GameRoomController {
       voicePeerId: null,
       voiceActive: false,
       voiceMuted: false,
+      camActive: false,
     };
     this.state.turnOrder.push(id);
     this._log(`${this.state.players[id].name} đã tham gia phòng.`, 'success');
@@ -318,13 +319,14 @@ export class GameRoomController {
     }
   }
 
-  _handleUpdateVoice(playerId, { voicePeerId, voiceActive, voiceMuted }) {
+  _handleUpdateVoice(playerId, { voicePeerId, voiceActive, voiceMuted, camActive }) {
     const p = this.state.players[playerId];
     if (!p) return { ok: false };
     if (voicePeerId !== undefined) p.voicePeerId = voicePeerId;
     if (voiceActive !== undefined) p.voiceActive = Boolean(voiceActive);
     if (voiceMuted !== undefined) p.voiceMuted = Boolean(voiceMuted);
-    this._emit('VOICE_UPDATED', { playerId, voiceActive: p.voiceActive, voiceMuted: p.voiceMuted });
+    if (camActive !== undefined) p.camActive = Boolean(camActive);
+    this._emit('VOICE_UPDATED', { playerId, voiceActive: p.voiceActive, voiceMuted: p.voiceMuted, camActive: p.camActive });
     return { ok: true };
   }
 

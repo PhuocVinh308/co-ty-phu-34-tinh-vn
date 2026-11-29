@@ -209,7 +209,7 @@ body {
 
 /* Dải màu vùng rõ nét trên đỉnh MỌI ô tỉnh */
 .tile-region-bar {
-  height: 13px;
+  height: 11px;
   width: 100%;
   flex-shrink: 0;
   display: flex;
@@ -222,25 +222,25 @@ body {
 }
 
 .owner-badge {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   border: 1.5px solid #ffffff;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
 }
 
-/* Tên tỉnh gọn gàng 1 dòng, không rớt dòng mất chữ */
+/* Tên tỉnh gọn gàng 1 dòng, nhường thêm chiều cao cho ảnh 3D */
 .tile-name {
   position: relative;
   z-index: 2;
   width: 100%;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 800;
   color: #0f172a;
   text-align: center;
-  line-height: 1.1;
-  padding: 2px 2px;
+  line-height: 1.08;
+  padding: 1px 2px;
   background: #ffffff;
   white-space: nowrap;
   overflow: hidden;
@@ -248,13 +248,13 @@ body {
   flex-shrink: 0;
 }
 
-/* Ảnh 3D hiển thị TRỌN VẸN 100% mô hình (object-fit: contain, không cắt mất đỉnh/đáy) */
+/* Ảnh 3D phủ đầy đẹp mắt không viền thừa 2 bên */
 .tile-art {
   flex: 1;
   width: 100%;
   min-height: 0;
-  object-fit: contain;
-  background: #f5efe0;
+  object-fit: cover;
+  object-position: center 55%;
   display: block;
 }
 

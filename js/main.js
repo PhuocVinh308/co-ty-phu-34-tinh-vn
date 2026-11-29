@@ -2,10 +2,10 @@
 // MAIN BOOTSTRAPPER - LOBBY, URL INVITE, AUDIO HOOKS & GAME LOOP
 // ============================================================================
 
-import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=37';
+import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=39';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=37';
-import { GameUI } from './ui.js?v=38';
+import { P2PNetworkManager } from './network.js?v=39';
+import { GameUI } from './ui.js?v=39';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;

@@ -16,7 +16,7 @@ import {
   CARD_MAP,
   TOKEN_OPTIONS,
   formatMoney,
-} from './data.js?v=37';
+} from './data.js?v=39';
 
 function shuffle(arr) {
   const copy = [...arr];

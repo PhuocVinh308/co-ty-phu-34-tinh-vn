@@ -253,7 +253,7 @@ export const TILES = [
   },
 ];
 
-// 16 Thẻ Cơ Hội (Chance)
+// 30 Thẻ Cơ Hội (Chance)
 export const CHANCE_CARDS = [
   { id: 'ch_1', deck: 'chance', title: 'Chuyến bay thẳng ra Thủ đô', text: 'Di chuyển thẳng tới Thủ đô Hà Nội (ô 42). Nếu đi qua Xuất Phát, nhận +200 tỷ.', action: 'MOVE_TO', target: 42, collectGo: true },
   { id: 'ch_2', deck: 'chance', title: 'Đầu tư trung tâm kinh tế', text: 'Tiến tới TP. Hồ Chí Minh (ô 43). Nếu đi qua Xuất Phát, nhận +200 tỷ.', action: 'MOVE_TO', target: 43, collectGo: true },
@@ -271,9 +271,23 @@ export const CHANCE_CARDS = [
   { id: 'ch_14', deck: 'chance', title: 'Lệnh Ân Xá', text: 'Giữ thẻ này để thoát khỏi Tạm Giam miễn phí.', action: 'JAIL_CARD' },
   { id: 'ch_15', deck: 'chance', title: 'Cất cánh Sân Bay Long Thành', text: 'Di chuyển tới Sân Bay Long Thành (ô 38). Nếu đi qua Xuất Phát, nhận +200 tỷ.', action: 'MOVE_TO', target: 38, collectGo: true },
   { id: 'ch_16', deck: 'chance', title: 'Cổ phiếu công nghệ tăng trần', text: 'Thu lợi nhuận +120 tỷ VNĐ.', action: 'COLLECT', amount: 120 },
+  { id: 'ch_17', deck: 'chance', title: 'Kẹt xe giờ tan tầm 🛵', text: 'Nhích từng centimet suốt 2 tiếng đồng hồ! Lùi lại 2 ô.', action: 'MOVE_REL', steps: -2 },
+  { id: 'ch_18', deck: 'chance', title: 'Bắt trúng trend TikTok triệu view 📱', text: 'Clip review đặc sản viral toàn cõi mạng, booking quảng cáo về +160 tỷ VNĐ!', action: 'COLLECT', amount: 160 },
+  { id: 'ch_19', deck: 'chance', title: 'Tài xế chạy lố lối rẽ cao tốc 🚗', text: 'Lỡ chân ga phóng vù qua ngã rẽ! Tiến thẳng thêm 3 ô phía trước.', action: 'MOVE_REL', steps: 3 },
+  { id: 'ch_20', deck: 'chance', title: 'Vui quá tay hô "Hôm nay tao bao!" 🍻', text: 'Mở tiệc linh đình chiêu đãi mỗi người chơi khác 40 tỷ VNĐ.', action: 'PAY_ALL', amount: 40 },
+  { id: 'ch_21', deck: 'chance', title: 'Rớt điện thoại xuống nồi lẩu 🍲', text: 'Đập hộp máy mới gấp trong nước mắt, tốn 60 tỷ VNĐ.', action: 'PAY', amount: 60 },
+  { id: 'ch_22', deck: 'chance', title: 'Lên Đà Lạt săn mây chữa lành ☁️', text: 'Xách balo tới thẳng TP. Du Lịch Đà Lạt (ô 28). Qua Xuất Phát nhận +200 tỷ.', action: 'MOVE_TO', target: 28, collectGo: true },
+  { id: 'ch_23', deck: 'chance', title: 'Đi biển Nha Trang ăn hải sản 🦞', text: 'Di chuyển tới TP. Du Lịch Nha Trang (ô 16). Qua Xuất Phát nhận +200 tỷ.', action: 'MOVE_TO', target: 16, collectGo: true },
+  { id: 'ch_24', deck: 'chance', title: 'Foodtour Hải Phòng không lòng vòng 🥖', text: 'Tiến thẳng tới Cảng Biển Hải Phòng (ô 7) ăn bánh mì cay. Qua Xuất Phát nhận +200 tỷ.', action: 'MOVE_TO', target: 7, collectGo: true },
+  { id: 'ch_25', deck: 'chance', title: 'Trúng Vietlott giải khuyến khích 🎟️', text: 'Trúng sương sương 5 cặp số, bỏ túi ngay +140 tỷ VNĐ!', action: 'COLLECT', amount: 140 },
+  { id: 'ch_26', deck: 'chance', title: 'Chốt đơn livestream lúc 2h sáng 🛒', text: 'Nghiện săn sale quá đà, sáng ra thấy bay ví 80 tỷ VNĐ.', action: 'PAY', amount: 80 },
+  { id: 'ch_27', deck: 'chance', title: 'Mưa ngập thành sông, gọi cứu hộ 🌊', text: 'Xe hóa tàu ngầm giữa phố, chi 90 tỷ VNĐ sửa máy.', action: 'PAY', amount: 90 },
+  { id: 'ch_28', deck: 'chance', title: 'Hàng xóm khen đẹp trai / xinh gái ✨', text: 'Quá có duyên! Mỗi người chơi khác lì xì lấy vía 30 tỷ VNĐ.', action: 'COLLECT_ALL', amount: 30 },
+  { id: 'ch_29', deck: 'chance', title: 'Nhờ người quen "xin nhẹ" bất thành 🚨', text: 'Bị phát hiện tại trận! Vào thẳng Tạm Giam (ô 11), không nhận lương.', action: 'GO_TO_JAIL' },
+  { id: 'ch_30', deck: 'chance', title: 'Gặp sếp tổng ngoài quán cà phê cóc ☕', text: 'Chém gió hợp gu quá, sếp duyệt thưởng nóng +180 tỷ VNĐ!', action: 'COLLECT', amount: 180 },
 ];
 
-// 16 Thẻ Khí Vận (Community Chest)
+// 30 Thẻ Khí Vận (Community Chest)
 export const CHEST_CARDS = [
   { id: 'cs_1', deck: 'chest', title: 'Lỗi hạch toán ngân hàng có lợi', text: 'Nhận ngay +200 tỷ VNĐ.', action: 'COLLECT', amount: 200 },
   { id: 'cs_2', deck: 'chest', title: 'Thưởng Doanh nhân tiêu biểu', text: 'Nhận giải thưởng +100 tỷ VNĐ.', action: 'COLLECT', amount: 100 },
@@ -291,6 +305,20 @@ export const CHEST_CARDS = [
   { id: 'cs_14', deck: 'chest', title: 'Lãi suất tiền gửi kỳ hạn', text: 'Nhận +60 tỷ VNĐ tiền lãi ngân hàng.', action: 'COLLECT', amount: 60 },
   { id: 'cs_15', deck: 'chest', title: 'Nghỉ dưỡng Đà Lạt ngàn hoa', text: 'Di chuyển tới TP. Du Lịch Đà Lạt (ô 28). Nếu đi qua Xuất Phát, nhận +200 tỷ.', action: 'MOVE_TO', target: 28, collectGo: true },
   { id: 'cs_16', deck: 'chest', title: 'Thu hồi công nợ thành công', text: 'Nhận lại +180 tỷ VNĐ.', action: 'COLLECT', amount: 180 },
+  { id: 'cs_17', deck: 'chest', title: 'Nhặt được 500k trong túi quần cũ 👖', text: 'Giặt đồ thấy tiền để quên từ năm ngoái, vui như Tết: +50 tỷ VNĐ!', action: 'COLLECT', amount: 50 },
+  { id: 'cs_18', deck: 'chest', title: 'Chạy show 3 đám cưới cuối tuần 💌', text: 'Thiệp hồng rơi đầy bàn, đi mừng cưới tổng cộng hết 70 tỷ VNĐ.', action: 'PAY', amount: 70 },
+  { id: 'cs_19', deck: 'chest', title: 'Sinh nhật bất ngờ tại văn phòng 🎂', text: 'Chúc mừng sinh nhật! Mỗi người chơi khác góp quà mừng bạn 40 tỷ VNĐ.', action: 'COLLECT_ALL', amount: 40 },
+  { id: 'cs_20', deck: 'chest', title: 'Ăn phở gọi full topping + trứng chần 🍜', text: 'Sống hưởng thụ hết mình, thanh toán hóa đơn 40 tỷ VNĐ.', action: 'PAY', amount: 40 },
+  { id: 'cs_21', deck: 'chest', title: 'Bà ngoại cho mảnh đất mặt tiền 🏡', text: 'Thừa kế bất ngờ, tài khoản ting ting ngay +220 tỷ VNĐ!', action: 'COLLECT', amount: 220 },
+  { id: 'cs_22', deck: 'chest', title: 'Lỡ miệng bao trà sữa cả công ty 🧋', text: 'Ai cũng gọi size L full trân châu! Trả mỗi người chơi khác 30 tỷ VNĐ.', action: 'PAY_ALL', amount: 30 },
+  { id: 'cs_23', deck: 'chest', title: 'Bay Phú Quốc nghỉ dưỡng 5 sao 🏝️', text: 'Di chuyển tới An Giang / Phú Quốc (ô 31). Qua Xuất Phát nhận +200 tỷ.', action: 'MOVE_TO', target: 31, collectGo: true },
+  { id: 'cs_24', deck: 'chest', title: 'Nghe ca Huế trên sông Hương 🎶', text: 'Di chuyển tới Thừa Thiên Huế (ô 41). Qua Xuất Phát nhận +200 tỷ.', action: 'MOVE_TO', target: 41, collectGo: true },
+  { id: 'cs_25', deck: 'chest', title: 'Đòi được nợ bạn thân mượn từ 2020 💸', text: 'Kỳ tích xuất hiện! Bạn cũ chuyển khoản trả đủ +130 tỷ VNĐ.', action: 'COLLECT', amount: 130 },
+  { id: 'cs_26', deck: 'chest', title: 'Cắt điện bảo trì đột xuất ⚡', text: 'Đi kiểm tra Thủy Điện Sơn La (ô 4). Qua Xuất Phát nhận +200 tỷ.', action: 'MOVE_TO', target: 4, collectGo: true },
+  { id: 'cs_27', deck: 'chest', title: 'Quên khóa vòi nước cả tuần đi chơi 💧', text: 'Hóa đơn tiền nước cao kỷ lục, nộp ngay 110 tỷ VNĐ!', action: 'PAY', amount: 110 },
+  { id: 'cs_28', deck: 'chest', title: 'Sơn sửa mặt tiền đón Tết 🏮', text: 'Tân trang nhà cửa: nộp 30 tỷ mỗi Chi nhánh và 90 tỷ mỗi Tổ hợp.', action: 'REPAIR', perHouse: 30, perHotel: 90 },
+  { id: 'cs_29', deck: 'chest', title: 'Trà chanh chém gió trúng kèo lớn 🍋', text: 'Ký hợp đồng triệu đô ngay trên ghế nhựa, lời +170 tỷ VNĐ!', action: 'COLLECT', amount: 170 },
+  { id: 'cs_30', deck: 'chest', title: 'Gặp quán bún đậu mắm tôm thơm quá 🥢', text: 'Quay xe lùi lại 1 ô làm ngay một mẹt đầy đủ!', action: 'MOVE_REL', steps: -1 },
 ];
 
 export const CARD_MAP = Object.fromEntries(

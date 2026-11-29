@@ -2,8 +2,8 @@
 // WEBRTC P2P (PEERJS 1.5.4) - HOST-AUTHORITATIVE STAR TOPOLOGY & HOST MIGRATION
 // ============================================================================
 
-import { GAME_CONFIG, PHASES } from './data.js?v=37';
-import { GameRoomController } from './engine.js?v=37';
+import { GAME_CONFIG, PHASES } from './data.js?v=39';
+import { GameRoomController } from './engine.js?v=39';
 
 const ICE_CONFIG = {
   iceServers: [

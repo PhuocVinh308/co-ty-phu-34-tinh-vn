@@ -17,7 +17,7 @@ import {
   getTileGridPosition,
   getTileImagePath,
   formatMoney,
-} from './data.js?v=37';
+} from './data.js?v=39';
 
 function getTileGroup(tile) {
   if (!tile) return null;
@@ -1567,7 +1567,7 @@ export class GameUI {
             <div class="shuffle-card ${deckKey}"></div>
           </div>
           <div class="mt-4 px-4 py-1.5 rounded-full bg-slate-950/85 border border-amber-400/70 text-amber-300 text-xs font-black tracking-wider shadow-xl animate-pulse">
-            🃏 Đang xào 16 lá bài ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
+            🃏 Đang xào 30 lá bài ${isChance ? 'Cơ Hội' : 'Khí Vận'}...
           </div>
         </div>
 
@@ -1575,7 +1575,7 @@ export class GameUI {
         <div class="pick-fan-overlay">
           <div class="pick-fan-row">${fanCardsHtml}</div>
           <div class="mt-2 px-5 py-2 rounded-full bg-slate-950/90 border border-amber-300 text-amber-200 text-xs sm:text-sm font-black tracking-wide shadow-2xl">
-            ${canAct ? '👆 Chọn 1 trong 16 lá bài để bốc!' : `⏳ Đang chờ ${esc(p.name)} bốc 1 trong 16 lá...`}
+            ${canAct ? '👆 Chọn 1 lá từ bộ 30 thẻ để bốc!' : `⏳ Đang chờ ${esc(p.name)} bốc bài...`}
           </div>
         </div>
 

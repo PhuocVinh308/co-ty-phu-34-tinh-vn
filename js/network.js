@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { GAME_CONFIG, PHASES } from './data.js?v=20';
-import { GameRoomController } from './engine.js?v=32';
+import { GameRoomController } from './engine.js?v=33';
 
 const ICE_CONFIG = {
   iceServers: [
@@ -234,6 +234,14 @@ export class P2PNetworkManager {
       this.guestConns.set(conn.peer, { conn, playerId: msg.playerId });
       this.engine.markPlayerConnected(msg.playerId, true);
       conn.send({ type: 'STATE_SYNC', state: this.engine.getSnapshot() });
+      return;
+    }
+
+    if (msg.type === 'LEAVE') {
+      const entry = this.guestConns.get(conn.peer);
+      const pid = entry?.playerId || msg.playerId;
+      this.guestConns.delete(conn.peer);
+      if (pid) this.engine.removePlayer(pid);
       return;
     }
 
@@ -796,7 +804,16 @@ export class P2PNetworkManager {
     call.on('error', cleanup);
   }
 
+  notifyLeaving() {
+    if (this.mode === 'online' && !this.isHost && this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send({ type: 'LEAVE', playerId: this.myPlayerId });
+      } catch (_) {}
+    }
+  }
+
   disconnect() {
+    this.notifyLeaving();
     this.leaveVoiceChat();
     this._intentionalClose = true;
     this._migrating = false;

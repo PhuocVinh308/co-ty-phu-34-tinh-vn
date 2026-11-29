@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=20';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=32';
-import { GameUI } from './ui.js?v=31';
+import { P2PNetworkManager } from './network.js?v=33';
+import { GameUI } from './ui.js?v=33';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let lastAudioSeq = 0;
@@ -65,6 +65,11 @@ function playSoundForEvent(state) {
       break;
     case 'GAME_OVER':
       sound.winFanfare();
+      break;
+    case 'PLAYER_LEFT':
+      if (ev.payload?.name && ev.payload?.playerId !== net.myPlayerId) {
+        showToast(`🚪 ${ev.payload.name} đã rời khỏi phòng!`, 'warn');
+      }
       break;
     default:
       break;
@@ -593,6 +598,11 @@ function initLobbyUI() {
     e.currentTarget.classList.toggle('text-slate-950', is3d);
     e.currentTarget.classList.toggle('bg-indigo-600', !is3d);
     e.currentTarget.classList.toggle('text-white', !is3d);
+  });
+
+  // Báo rời phòng ngay lập tức nếu người chơi đóng tab / tải lại trang
+  window.addEventListener('beforeunload', () => {
+    net.notifyLeaving();
   });
 
   // Hiển thị ping định kỳ cho Guest

@@ -216,17 +216,36 @@ export class GameRoomController {
   }
 
   removePlayer(playerId) {
+    const p = this.state.players[playerId];
+    if (!p) return;
+    const name = p.name;
+
     if (this.state.phase === PHASES.WAITING_LOBBY) {
-      if (!this.state.players[playerId]) return;
-      const name = this.state.players[playerId].name;
       delete this.state.players[playerId];
       this.state.turnOrder = this.state.turnOrder.filter((id) => id !== playerId);
-      this._log(`${name} đã rời phòng.`, 'warn');
-      this._emit('PLAYER_LEFT', { playerId });
-    } else if (this.state.players[playerId]) {
-      this.state.players[playerId].connected = false;
-      this._log(`${this.state.players[playerId].name} mất kết nối.`, 'warn');
-      this._emit('PLAYER_DISCONNECTED', { playerId });
+      this._log(`🚪 ${name} đã rời khỏi phòng chờ.`, 'warn');
+      this._emit('PLAYER_LEFT', { playerId, name });
+    } else {
+      if (!p.connected) return; // Tránh báo trùng 2 lần
+      p.connected = false;
+      p.voiceActive = false;
+      p.camActive = false;
+      this._log(`🚪 ${name} đã rời khỏi trận đấu!`, 'danger');
+      this._pushChat({ id: 'system', name: 'Hệ thống', color: '#f43f5e' }, `🚪 ${name} đã rời khỏi phòng!`);
+      this._emit('PLAYER_LEFT', { playerId, name });
+
+      // Nếu đúng lúc tới lượt người vừa rời thì tự chuyển lượt để phòng không bị treo
+      if (this.getCurrentPlayerId() === playerId && this.state.phase !== PHASES.GAME_OVER) {
+        this.state.pendingBuy = null;
+        this.state.activeCard = null;
+        this.state.pendingMove = null;
+        this.state.debt = null;
+        this._clearTimers();
+        const othersConnected = this.getActivePlayers().filter((pl) => pl.id !== playerId && (pl.connected || pl.isBot));
+        if (othersConnected.length > 0) {
+          this._advanceTurn();
+        }
+      }
     }
   }
 
@@ -1545,7 +1564,7 @@ export class GameRoomController {
     for (let i = 1; i <= n; i++) {
       const idx = (this.state.currentTurnIndex + i) % n;
       const p = this.state.players[this.state.turnOrder[idx]];
-      if (p && !p.bankrupt) {
+      if (p && !p.bankrupt && (p.connected || p.isBot)) {
         nextIdx = idx;
         break;
       }

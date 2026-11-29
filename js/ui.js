@@ -5,6 +5,8 @@
 import { sound } from './audio.js?v=27';
 import {
   GAME_CONFIG,
+  STATION_RENTS,
+  STATION_GROUP,
   PHASES,
   GROUPS,
   TILES,
@@ -13,7 +15,7 @@ import {
   getTileGridPosition,
   getTileImagePath,
   formatMoney,
-} from './data.js?v=14';
+} from './data.js?v=36';
 
 const DICE_PIPS = {
   1: [4],
@@ -204,19 +206,20 @@ export class GameUI {
           </div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
         `;
-      } else if (tile.type === 'province') {
-        const group = GROUPS[tile.group];
+      } else if (tile.type === 'province' || tile.type === 'station') {
+        const isStation = tile.type === 'station';
+        const group = isStation ? STATION_GROUP : GROUPS[tile.group];
         el.classList.add('board-tile');
-        el.dataset.group = tile.group;
+        el.dataset.group = group.id;
         const artImg = artPath
           ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art" loading="lazy" onerror="this.style.display='none'" />`
           : '<div class="flex-1"></div>';
 
-        // Bố cục dọc thống nhất cho MỌI ô tỉnh + lớp chứa nhà lầu 3D nổi khối phía trên
+        // Bố cục dọc thống nhất cho MỌI ô tỉnh & 4 Điểm Đặc Biệt
         el.innerHTML = `
           <div class="tile-clip">
             <div class="tile-region-bar" style="background:${group.color}" data-region-bar="${tile.id}"></div>
-            <div class="tile-name" title="${esc(tile.name)}">${esc(tile.shortName)}</div>
+            <div class="tile-name" title="${esc(tile.name)}">${isStation ? (tile.id === 18 ? '⚓ ' : '✈️ ') : ''}${esc(tile.shortName)}</div>
             ${artImg}
             <div class="tile-price" data-price="${tile.id}">${tile.price}t</div>
           </div>
@@ -226,21 +229,21 @@ export class GameUI {
 
         // Hover Region Highlight + cập nhật Thẻ Tỉnh Đang Xem (Hover Inspector) ở cột phải
         el.addEventListener('mouseenter', () => {
-          document.querySelectorAll(`.tile[data-group="${tile.group}"]`).forEach((tEl) => {
+          document.querySelectorAll(`.tile[data-group="${group.id}"]`).forEach((tEl) => {
             tEl.classList.add('region-highlight');
           });
           this.hoveredTileId = tile.id;
           this._renderHoverInspector(tile.id);
         });
         el.addEventListener('mouseleave', () => {
-          document.querySelectorAll(`.tile[data-group="${tile.group}"]`).forEach((tEl) => {
+          document.querySelectorAll(`.tile[data-group="${group.id}"]`).forEach((tEl) => {
             tEl.classList.remove('region-highlight');
           });
         });
       }
 
       el.addEventListener('click', () => {
-        if (tile.type === 'province') {
+        if (tile.type === 'province' || tile.type === 'station') {
           this.openTitleDeed(tile.id);
         }
       });
@@ -526,7 +529,7 @@ export class GameUI {
 
       el.classList.toggle('tile-active-land', currentPlayer && !currentPlayer.bankrupt && currentPlayer.position === tile.id);
 
-      if (tile.type !== 'province') continue;
+      if (tile.type !== 'province' && tile.type !== 'station') continue;
       const prop = st.properties[tile.id];
 
       el.classList.toggle('tile-mortgaged', Boolean(prop.mortgaged));
@@ -588,14 +591,37 @@ export class GameUI {
     const box = document.getElementById('hover-inspector');
     if (!box || !this.state) return;
     const tile = TILES[tileId];
-    if (!tile || tile.type !== 'province') return;
+    if (!tile || (tile.type !== 'province' && tile.type !== 'station')) return;
 
     const st = this.state;
     const prop = st.properties[tileId];
-    const group = GROUPS[tile.group];
+    const isStation = tile.type === 'station';
+    const group = isStation ? STATION_GROUP : GROUPS[tile.group];
     const owner = prop.ownerId ? st.players[prop.ownerId] : null;
     const art = getTileImagePath(tileId);
-    const isMonopoly = owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
+    const isMonopoly = !isStation && owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
+    const ownedStations = isStation && owner ? STATION_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length : 0;
+
+    const rentRows = isStation
+      ? STATION_RENTS.map(
+          (r, idx) =>
+            `<div class="flex justify-between ${ownedStations === idx + 1 ? 'text-sky-300 font-bold' : 'text-slate-300'}"><span>✈️ Sở hữu ${idx + 1} Điểm Đặc Biệt</span><span>${formatMoney(r)}</span></div>`
+        ).join('') +
+        `<div class="border-t border-slate-800 pt-1 mt-1 flex justify-between text-[10px] text-slate-400">
+          <span>Giá mua: <strong class="text-white">${formatMoney(tile.price)}</strong></span>
+          <span>Thế chấp: <strong class="text-white">${formatMoney(Math.floor(tile.price * 0.5))}</strong></span>
+        </div>`
+      : `<div class="flex justify-between ${prop.houses === 0 && !isMonopoly ? 'text-amber-300 font-bold' : 'text-slate-300'}"><span>Đất trống</span><span>${formatMoney(tile.rent[0])}</span></div>
+         <div class="flex justify-between ${prop.houses === 0 && isMonopoly ? 'text-emerald-400 font-bold' : 'text-slate-300'}"><span>Độc quyền (x2)</span><span>${formatMoney(tile.rent[0] * 2)}</span></div>
+         <div class="flex justify-between ${prop.houses === 1 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 1 Chi nhánh</span><span>${formatMoney(tile.rent[1])}</span></div>
+         <div class="flex justify-between ${prop.houses === 2 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 2 Chi nhánh</span><span>${formatMoney(tile.rent[2])}</span></div>
+         <div class="flex justify-between ${prop.houses === 3 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 3 Chi nhánh</span><span>${formatMoney(tile.rent[3])}</span></div>
+         <div class="flex justify-between ${prop.houses === 4 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 4 Chi nhánh</span><span>${formatMoney(tile.rent[4])}</span></div>
+         <div class="flex justify-between ${prop.houses === 5 ? 'text-rose-400 font-bold' : 'text-slate-400'}"><span>🏨 1 Tổ hợp</span><span>${formatMoney(tile.rent[5])}</span></div>
+         <div class="border-t border-slate-800 pt-1 mt-1 flex justify-between text-[10px] text-slate-400">
+           <span>Giá xây: <strong class="text-white">${formatMoney(tile.houseCost)}</strong></span>
+           <span>Thế chấp: <strong class="text-white">${formatMoney(Math.floor(tile.price * 0.5))}</strong></span>
+         </div>`;
 
     box.innerHTML = `
       <div class="space-y-2.5">
@@ -611,7 +637,7 @@ export class GameUI {
             ${art ? `<img src="${art}" data-zoom-tile="${tileId}" alt="${esc(tile.name)}" title="Click để xem ảnh lớn toàn màn hình" class="w-16 h-16 rounded-xl object-contain bg-[#f5efe0] border border-slate-700 shrink-0 cursor-zoom-in hover:scale-105 transition" onerror="this.style.display='none'" />` : ''}
             <div class="text-[11px] space-y-1 min-w-0">
               <div class="text-slate-200 leading-snug"><strong class="text-amber-300">🏛️</strong> ${esc(tile.landmark)}</div>
-              <div class="text-slate-300 leading-snug"><strong class="text-emerald-300">🍜</strong> ${esc(tile.specialty)}</div>
+              <div class="text-slate-300 leading-snug"><strong class="text-emerald-300">${isStation ? '✈️' : '🍜'}</strong> ${esc(tile.specialty)}</div>
               <div class="text-[10.5px] pt-0.5">
                 Chủ: ${
                   owner
@@ -624,17 +650,7 @@ export class GameUI {
         </div>
 
         <div class="bg-slate-950/60 rounded-xl p-2.5 border border-slate-800 space-y-0.5 text-[11px]">
-          <div class="flex justify-between ${prop.houses === 0 && !isMonopoly ? 'text-amber-300 font-bold' : 'text-slate-300'}"><span>Đất trống</span><span>${formatMoney(tile.rent[0])}</span></div>
-          <div class="flex justify-between ${prop.houses === 0 && isMonopoly ? 'text-emerald-400 font-bold' : 'text-slate-300'}"><span>Độc quyền (x2)</span><span>${formatMoney(tile.rent[0] * 2)}</span></div>
-          <div class="flex justify-between ${prop.houses === 1 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 1 Chi nhánh</span><span>${formatMoney(tile.rent[1])}</span></div>
-          <div class="flex justify-between ${prop.houses === 2 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 2 Chi nhánh</span><span>${formatMoney(tile.rent[2])}</span></div>
-          <div class="flex justify-between ${prop.houses === 3 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 3 Chi nhánh</span><span>${formatMoney(tile.rent[3])}</span></div>
-          <div class="flex justify-between ${prop.houses === 4 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 4 Chi nhánh</span><span>${formatMoney(tile.rent[4])}</span></div>
-          <div class="flex justify-between ${prop.houses === 5 ? 'text-rose-400 font-bold' : 'text-slate-400'}"><span>🏨 1 Tổ hợp</span><span>${formatMoney(tile.rent[5])}</span></div>
-          <div class="border-t border-slate-800 pt-1 mt-1 flex justify-between text-[10px] text-slate-400">
-            <span>Giá xây: <strong class="text-white">${formatMoney(tile.houseCost)}</strong></span>
-            <span>Thế chấp: <strong class="text-white">${formatMoney(Math.floor(tile.price * 0.5))}</strong></span>
-          </div>
+          ${rentRows}
         </div>
       </div>
     `;
@@ -695,6 +711,10 @@ export class GameUI {
     const prop = st.properties[tileId];
     if (!prop?.ownerId || prop.mortgaged) return 0;
     const mult = st.settings?.rentMultiplier || 1;
+    if (tile.type === 'station') {
+      const cnt = Math.max(1, Math.min(4, STATION_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === prop.ownerId).length));
+      return Math.round(STATION_RENTS[cnt - 1] * mult);
+    }
     if (prop.houses > 0) return Math.round(tile.rent[prop.houses] * mult);
     const group = GROUPS[tile.group];
     const monopoly = group.tiles.every((id) => st.properties[id].ownerId === prop.ownerId);
@@ -957,9 +977,10 @@ export class GameUI {
                     ${owned
                       .map((t) => {
                         const prop = st.properties[t.id];
+                        const col = t.type === 'station' ? STATION_GROUP.color : GROUPS[t.group].color;
                         return `<button data-open-deed="${t.id}" class="text-[9px] px-1.5 py-0.5 rounded font-bold text-white shadow-sm hover:brightness-110 transition ${
                           prop.mortgaged ? 'opacity-45 line-through' : ''
-                        }" style="background:${GROUPS[t.group].color}" title="${esc(t.name)}">${esc(t.shortName)}${
+                        }" style="background:${col}" title="${esc(t.name)}">${esc(t.shortName)}${
                           prop.houses === 5 ? ' 🏨' : prop.houses > 0 ? ` (${prop.houses})` : ''
                         }</button>`;
                       })
@@ -1140,7 +1161,8 @@ export class GameUI {
     const p = st.players[playerId];
     const tile = TILES[tileId];
     const prop = st.properties[tileId];
-    const group = GROUPS[tile.group];
+    const isStation = tile.type === 'station';
+    const group = isStation ? STATION_GROUP : GROUPS[tile.group];
     const artPath = getTileImagePath(tile.id);
     const canAct = this._canActAs(playerId);
     const isUpgrade = mode === 'UPGRADE';
@@ -1235,8 +1257,12 @@ export class GameUI {
               <div><strong class="text-slate-900">🏛️ Địa danh:</strong> ${esc(tile.landmark)}</div>
               <div><strong class="text-slate-900">🍜 Đặc sản:</strong> ${esc(tile.specialty)}</div>
               <div class="flex gap-2 pt-0.5 text-[11px]">
-                <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Thuê: ${formatMoney(tile.rent[0])}</span>
-                <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Độc quyền: ${formatMoney(tile.rent[0] * 2)}</span>
+                ${
+                  isStation
+                    ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-bold">Thuê: 50 → 100 → 200 → 400 tỷ</span>`
+                    : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Thuê: ${formatMoney(tile.rent[0])}</span>
+                       <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Độc quyền: ${formatMoney(tile.rent[0] * 2)}</span>`
+                }
               </div>
             </div>
           </div>
@@ -1803,16 +1829,18 @@ export class GameUI {
     const modal = document.getElementById('deed-modal-root');
     if (!modal || !this.state) return;
     const tile = TILES[tileId];
-    if (!tile || tile.type !== 'province') return;
+    if (!tile || (tile.type !== 'province' && tile.type !== 'station')) return;
 
     const st = this.state;
     const prop = st.properties[tileId];
-    const group = GROUPS[tile.group];
+    const isStation = tile.type === 'station';
+    const group = isStation ? STATION_GROUP : GROUPS[tile.group];
     const artPath = getTileImagePath(tileId);
     const owner = prop.ownerId ? st.players[prop.ownerId] : null;
     const mortgageVal = Math.floor(tile.price * 0.5);
     const unmortgageCost = Math.ceil(tile.price * 0.55);
-    const isMonopoly = owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
+    const isMonopoly = !isStation && owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
+    const ownedStations = isStation && owner ? STATION_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length : 0;
 
     const curId = st.turnOrder[st.currentTurnIndex];
     const isOwnerTurn =
@@ -1880,24 +1908,35 @@ export class GameUI {
                 </div>
 
                 <div class="bg-white/80 rounded-xl p-3 border border-amber-200/90 space-y-1 shadow-inner">
-                  <div class="flex justify-between ${prop.houses === 0 && !isMonopoly ? 'text-amber-700 font-black' : ''}"><span>Tiền thuê đất trống</span><span>${formatMoney(tile.rent[0])}</span></div>
-                  <div class="flex justify-between ${prop.houses === 0 && isMonopoly ? 'text-emerald-700 font-black' : ''}"><span>Đủ bộ vùng màu (Độc quyền x2)</span><span>${formatMoney(tile.rent[0] * 2)}</span></div>
-                  <div class="flex justify-between ${prop.houses === 1 ? 'text-amber-700 font-black' : ''}"><span>🏠 1 Chi nhánh</span><span>${formatMoney(tile.rent[1])}</span></div>
-                  <div class="flex justify-between ${prop.houses === 2 ? 'text-amber-700 font-black' : ''}"><span>🏠 2 Chi nhánh</span><span>${formatMoney(tile.rent[2])}</span></div>
-                  <div class="flex justify-between ${prop.houses === 3 ? 'text-amber-700 font-black' : ''}"><span>🏠 3 Chi nhánh</span><span>${formatMoney(tile.rent[3])}</span></div>
-                  <div class="flex justify-between ${prop.houses === 4 ? 'text-amber-700 font-black' : ''}"><span>🏠 4 Chi nhánh</span><span>${formatMoney(tile.rent[4])}</span></div>
-                  <div class="flex justify-between ${prop.houses === 5 ? 'text-rose-700 font-black' : ''}"><span>🏨 1 Tổ hợp</span><span>${formatMoney(tile.rent[5])}</span></div>
-                  <div class="border-t border-amber-200 pt-1.5 mt-1.5 flex justify-between text-slate-600">
-                    <span>Giá xây mỗi cấp: <strong class="text-slate-900">${formatMoney(tile.houseCost)}</strong></span>
-                    <span>Thế chấp: <strong class="text-slate-900">${formatMoney(mortgageVal)}</strong></span>
-                  </div>
+                  ${
+                    isStation
+                      ? STATION_RENTS.map(
+                          (r, idx) =>
+                            `<div class="flex justify-between ${ownedStations === idx + 1 ? 'text-sky-700 font-black' : ''}"><span>✈️ Sở hữu ${idx + 1} Điểm Đặc Biệt</span><span>${formatMoney(r)}</span></div>`
+                        ).join('') +
+                        `<div class="border-t border-amber-200 pt-1.5 mt-1.5 flex justify-between text-slate-600">
+                          <span>Giá mua: <strong class="text-slate-900">${formatMoney(tile.price)}</strong></span>
+                          <span>Thế chấp: <strong class="text-slate-900">${formatMoney(mortgageVal)}</strong></span>
+                        </div>`
+                      : `<div class="flex justify-between ${prop.houses === 0 && !isMonopoly ? 'text-amber-700 font-black' : ''}"><span>Tiền thuê đất trống</span><span>${formatMoney(tile.rent[0])}</span></div>
+                         <div class="flex justify-between ${prop.houses === 0 && isMonopoly ? 'text-emerald-700 font-black' : ''}"><span>Đủ bộ vùng màu (Độc quyền x2)</span><span>${formatMoney(tile.rent[0] * 2)}</span></div>
+                         <div class="flex justify-between ${prop.houses === 1 ? 'text-amber-700 font-black' : ''}"><span>🏠 1 Chi nhánh</span><span>${formatMoney(tile.rent[1])}</span></div>
+                         <div class="flex justify-between ${prop.houses === 2 ? 'text-amber-700 font-black' : ''}"><span>🏠 2 Chi nhánh</span><span>${formatMoney(tile.rent[2])}</span></div>
+                         <div class="flex justify-between ${prop.houses === 3 ? 'text-amber-700 font-black' : ''}"><span>🏠 3 Chi nhánh</span><span>${formatMoney(tile.rent[3])}</span></div>
+                         <div class="flex justify-between ${prop.houses === 4 ? 'text-amber-700 font-black' : ''}"><span>🏠 4 Chi nhánh</span><span>${formatMoney(tile.rent[4])}</span></div>
+                         <div class="flex justify-between ${prop.houses === 5 ? 'text-rose-700 font-black' : ''}"><span>🏨 1 Tổ hợp</span><span>${formatMoney(tile.rent[5])}</span></div>
+                         <div class="border-t border-amber-200 pt-1.5 mt-1.5 flex justify-between text-slate-600">
+                           <span>Giá xây mỗi cấp: <strong class="text-slate-900">${formatMoney(tile.houseCost)}</strong></span>
+                           <span>Thế chấp: <strong class="text-slate-900">${formatMoney(mortgageVal)}</strong></span>
+                         </div>`
+                  }
                 </div>
 
                 ${
                   isOwnerTurn
                     ? `<div class="grid grid-cols-2 gap-2 pt-0.5">
                         ${
-                          st.phase !== PHASES.DEBT_RESOLUTION && !prop.mortgaged && prop.houses < 5
+                          !isStation && st.phase !== PHASES.DEBT_RESOLUTION && !prop.mortgaged && prop.houses < 5
                             ? `<button id="deed-build" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow">🏗️ ${prop.houses === 4 ? 'Nâng cấp Tổ hợp' : 'Xây Chi nhánh'} (${tile.houseCost}t)</button>`
                             : ''
                         }

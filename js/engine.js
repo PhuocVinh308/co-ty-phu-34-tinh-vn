@@ -4,6 +4,8 @@
 
 import {
   GAME_CONFIG,
+  STATION_RENTS,
+  STATION_GROUP,
   PHASES,
   GROUPS,
   TILES,
@@ -12,7 +14,7 @@ import {
   CARD_MAP,
   TOKEN_OPTIONS,
   formatMoney,
-} from './data.js?v=20';
+} from './data.js?v=36';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -37,7 +39,7 @@ export class GameRoomController {
 
     const properties = {};
     for (const tile of TILES) {
-      if (tile.type === 'province') {
+      if (tile.type === 'province' || tile.type === 'station') {
         properties[tile.id] = { ownerId: null, houses: 0, mortgaged: false };
       }
     }
@@ -696,11 +698,11 @@ export class GameRoomController {
       return;
     }
 
-    if (tile.type === 'province') {
+    if (tile.type === 'province' || tile.type === 'station') {
       const prop = this.state.properties[tile.id];
       if (!prop.ownerId) {
         if (this.state.settings?.requireLapOneToBuy !== false && (p.lapsCompleted || 0) < 1) {
-          this._log(`${p.name} ghé ${tile.name} (đang Vòng 1 — cần hoàn thành Vòng 1 qua Xuất Phát mới được mua đất).`, 'info');
+          this._log(`${p.name} ghé ${tile.name} (đang Vòng 1 — cần hoàn thành Vòng 1 qua Xuất Phát mới được mua).`, 'info');
           this._afterTileResolution();
           return;
         }
@@ -712,6 +714,11 @@ export class GameRoomController {
       }
 
       if (prop.ownerId === playerId) {
+        if (tile.type === 'station') {
+          this._log(`${p.name} dừng tại điểm đặc biệt của mình: ${tile.name}.`, 'info');
+          this._afterTileResolution();
+          return;
+        }
         this.state.landedOwnTileId = tile.id;
         if (!prop.mortgaged && prop.houses < 5 && !this.state.builtThisTurn) {
           this.state.pendingBuy = { playerId, tileId: tile.id, mode: 'UPGRADE' };
@@ -1071,11 +1078,20 @@ export class GameRoomController {
     return group.tiles.every((tid) => this.state.properties[tid]?.ownerId === playerId);
   }
 
+  countOwnedStations(playerId) {
+    return STATION_GROUP.tiles.filter((tid) => this.state.properties[tid]?.ownerId === playerId).length;
+  }
+
   calculateRent(tileId) {
     const tile = TILES[tileId];
     const prop = this.state.properties[tileId];
-    if (!tile || tile.type !== 'province' || !prop || !prop.ownerId || prop.mortgaged) return 0;
+    if (!tile || !prop || !prop.ownerId || prop.mortgaged) return 0;
     const mult = this.state.settings?.rentMultiplier || 1;
+    if (tile.type === 'station') {
+      const count = Math.max(1, Math.min(4, this.countOwnedStations(prop.ownerId)));
+      return Math.round(STATION_RENTS[count - 1] * mult);
+    }
+    if (tile.type !== 'province') return 0;
     if (prop.houses > 0) {
       return Math.round(tile.rent[prop.houses] * mult);
     }
@@ -1136,10 +1152,10 @@ export class GameRoomController {
   canMortgage(playerId, tileId) {
     const tile = TILES[tileId];
     const prop = this.state.properties[tileId];
-    if (!tile || tile.type !== 'province' || !prop || prop.ownerId !== playerId) {
-      return { ok: false, reason: 'Bạn không sở hữu tỉnh này.' };
+    if (!tile || (tile.type !== 'province' && tile.type !== 'station') || !prop || prop.ownerId !== playerId) {
+      return { ok: false, reason: 'Bạn không sở hữu ô này.' };
     }
-    if (prop.mortgaged) return { ok: false, reason: 'Tỉnh này đã được thế chấp.' };
+    if (prop.mortgaged) return { ok: false, reason: 'Ô này đã được thế chấp.' };
     if (prop.houses > 0) {
       return { ok: false, reason: 'Phải bán hết công trình trên tỉnh này trước khi thế chấp.' };
     }
@@ -1150,7 +1166,7 @@ export class GameRoomController {
     const tile = TILES[tileId];
     const prop = this.state.properties[tileId];
     const p = this.state.players[playerId];
-    if (!tile || tile.type !== 'province' || !prop || !p || prop.ownerId !== playerId) {
+    if (!tile || (tile.type !== 'province' && tile.type !== 'station') || !prop || !p || prop.ownerId !== playerId) {
       return { ok: false, reason: 'Không hợp lệ.' };
     }
     if (!prop.mortgaged) return { ok: false, reason: 'Tỉnh không bị thế chấp.' };

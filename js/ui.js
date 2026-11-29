@@ -7,6 +7,8 @@ import {
   GAME_CONFIG,
   STATION_RENTS,
   STATION_GROUP,
+  UTILITY_MULTIPLIERS,
+  UTILITY_GROUP,
   PHASES,
   GROUPS,
   TILES,
@@ -15,7 +17,31 @@ import {
   getTileGridPosition,
   getTileImagePath,
   formatMoney,
-} from './data.js?v=36';
+} from './data.js?v=37';
+
+function getTileGroup(tile) {
+  if (!tile) return null;
+  if (tile.type === 'station') return STATION_GROUP;
+  if (tile.type === 'utility') return UTILITY_GROUP;
+  return tile.group ? GROUPS[tile.group] : null;
+}
+
+function isOwnableTile(tile) {
+  return Boolean(tile && (tile.type === 'province' || tile.type === 'station' || tile.type === 'utility'));
+}
+
+function getSpecialTileIcon(tile) {
+  if (tile.type === 'station') {
+    if (tile.id === 7) return '⚓ ';
+    if (tile.id === 16) return '🏖️ ';
+    if (tile.id === 28) return '🌸 ';
+    return '✈️ ';
+  }
+  if (tile.type === 'utility') {
+    return tile.id === 4 ? '⚡ ' : '💧 ';
+  }
+  return '';
+}
 
 const DICE_PIPS = {
   1: [4],
@@ -206,20 +232,20 @@ export class GameUI {
           </div>
           <div class="pawns-layer" data-pawns="${tile.id}"></div>
         `;
-      } else if (tile.type === 'province' || tile.type === 'station') {
-        const isStation = tile.type === 'station';
-        const group = isStation ? STATION_GROUP : GROUPS[tile.group];
+      } else if (isOwnableTile(tile)) {
+        const group = getTileGroup(tile);
+        const iconPrefix = getSpecialTileIcon(tile);
         el.classList.add('board-tile');
         el.dataset.group = group.id;
         const artImg = artPath
           ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art" loading="lazy" onerror="this.style.display='none'" />`
           : '<div class="flex-1"></div>';
 
-        // Bố cục dọc thống nhất cho MỌI ô tỉnh & 4 Điểm Đặc Biệt
+        // Bố cục dọc thống nhất cho MỌI ô tỉnh, 4 Điểm Đặc Biệt & 2 Nhà Máy Điện/Nước
         el.innerHTML = `
           <div class="tile-clip">
             <div class="tile-region-bar" style="background:${group.color}" data-region-bar="${tile.id}"></div>
-            <div class="tile-name" title="${esc(tile.name)}">${isStation ? (tile.id === 18 ? '⚓ ' : '✈️ ') : ''}${esc(tile.shortName)}</div>
+            <div class="tile-name" title="${esc(tile.name)}">${iconPrefix}${esc(tile.shortName)}</div>
             ${artImg}
             <div class="tile-price" data-price="${tile.id}">${tile.price}t</div>
           </div>
@@ -243,7 +269,7 @@ export class GameUI {
       }
 
       el.addEventListener('click', () => {
-        if (tile.type === 'province' || tile.type === 'station') {
+        if (isOwnableTile(tile)) {
           this.openTitleDeed(tile.id);
         }
       });
@@ -529,19 +555,19 @@ export class GameUI {
 
       el.classList.toggle('tile-active-land', currentPlayer && !currentPlayer.bankrupt && currentPlayer.position === tile.id);
 
-      if (tile.type !== 'province' && tile.type !== 'station') continue;
+      if (!isOwnableTile(tile)) continue;
       const prop = st.properties[tile.id];
 
       el.classList.toggle('tile-mortgaged', Boolean(prop.mortgaged));
 
-      // Dải màu vùng: chứa huy hiệu chủ sở hữu
+      // Dải màu vùng: chứa huy hiệu chủ sở hữu (hoặc sao vàng VN khi chưa có chủ)
       const bar = el.querySelector(`[data-region-bar="${tile.id}"]`);
       if (bar) {
         if (prop.ownerId && st.players[prop.ownerId]) {
           const owner = st.players[prop.ownerId];
           bar.innerHTML = `<span class="owner-badge" style="background:${owner.color}" title="Chủ sở hữu: ${esc(owner.name)}"></span>`;
         } else {
-          bar.innerHTML = '';
+          bar.innerHTML = `<span class="text-[8px] text-amber-300 leading-none drop-shadow">★</span>`;
         }
       }
 
@@ -558,7 +584,14 @@ export class GameUI {
       const priceEl = el.querySelector(`[data-price="${tile.id}"]`);
       if (prop.ownerId && st.players[prop.ownerId]) {
         if (priceEl) {
-          priceEl.textContent = prop.mortgaged ? 'CẦM' : `${this._calcRentPreview(tile.id)}t`;
+          if (prop.mortgaged) {
+            priceEl.textContent = 'CẦM';
+          } else if (tile.type === 'utility') {
+            const uCnt = Math.max(1, Math.min(2, UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === prop.ownerId).length));
+            priceEl.textContent = `${UTILITY_MULTIPLIERS[uCnt - 1]}×🎲`;
+          } else {
+            priceEl.textContent = `${this._calcRentPreview(tile.id)}t`;
+          }
           priceEl.style.background = prop.mortgaged ? '#b91c1c' : '#0f172a';
           priceEl.style.color = prop.mortgaged ? '#ffffff' : '#fde047';
         }
@@ -591,16 +624,18 @@ export class GameUI {
     const box = document.getElementById('hover-inspector');
     if (!box || !this.state) return;
     const tile = TILES[tileId];
-    if (!tile || (tile.type !== 'province' && tile.type !== 'station')) return;
+    if (!isOwnableTile(tile)) return;
 
     const st = this.state;
     const prop = st.properties[tileId];
     const isStation = tile.type === 'station';
-    const group = isStation ? STATION_GROUP : GROUPS[tile.group];
+    const isUtility = tile.type === 'utility';
+    const group = getTileGroup(tile);
     const owner = prop.ownerId ? st.players[prop.ownerId] : null;
     const art = getTileImagePath(tileId);
-    const isMonopoly = !isStation && owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
+    const isMonopoly = !isStation && !isUtility && owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
     const ownedStations = isStation && owner ? STATION_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length : 0;
+    const ownedUtilities = isUtility && owner ? UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length : 0;
 
     const rentRows = isStation
       ? STATION_RENTS.map(
@@ -611,6 +646,13 @@ export class GameUI {
           <span>Giá mua: <strong class="text-white">${formatMoney(tile.price)}</strong></span>
           <span>Thế chấp: <strong class="text-white">${formatMoney(Math.floor(tile.price * 0.5))}</strong></span>
         </div>`
+      : isUtility
+      ? `<div class="flex justify-between ${ownedUtilities === 1 ? 'text-amber-300 font-bold' : 'text-slate-300'}"><span>⚡ Sở hữu 1 Nhà Máy</span><span>${UTILITY_MULTIPLIERS[0]} × tổng xúc xắc</span></div>
+         <div class="flex justify-between ${ownedUtilities === 2 ? 'text-emerald-400 font-bold' : 'text-slate-300'}"><span>⚡💧 Độc quyền cả 2 Nhà Máy</span><span>${UTILITY_MULTIPLIERS[1]} × tổng xúc xắc</span></div>
+         <div class="border-t border-slate-800 pt-1 mt-1 flex justify-between text-[10px] text-slate-400">
+           <span>Giá mua: <strong class="text-white">${formatMoney(tile.price)}</strong></span>
+           <span>Thế chấp: <strong class="text-white">${formatMoney(Math.floor(tile.price * 0.5))}</strong></span>
+         </div>`
       : `<div class="flex justify-between ${prop.houses === 0 && !isMonopoly ? 'text-amber-300 font-bold' : 'text-slate-300'}"><span>Đất trống</span><span>${formatMoney(tile.rent[0])}</span></div>
          <div class="flex justify-between ${prop.houses === 0 && isMonopoly ? 'text-emerald-400 font-bold' : 'text-slate-300'}"><span>Độc quyền (x2)</span><span>${formatMoney(tile.rent[0] * 2)}</span></div>
          <div class="flex justify-between ${prop.houses === 1 ? 'text-amber-300 font-bold' : 'text-slate-400'}"><span>🏠 1 Chi nhánh</span><span>${formatMoney(tile.rent[1])}</span></div>
@@ -671,7 +713,7 @@ export class GameUI {
       lb.className = 'fixed inset-0 z-[80] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out';
       document.body.appendChild(lb);
     }
-    const group = tile.group ? GROUPS[tile.group] : null;
+    const group = getTileGroup(tile);
     lb.classList.remove('hidden');
     lb.innerHTML = `
       <div class="max-w-xl w-full bg-slate-900 border-2 border-amber-400/70 rounded-3xl overflow-hidden shadow-2xl card-flip-in cursor-default" id="lightbox-card">
@@ -714,6 +756,11 @@ export class GameUI {
     if (tile.type === 'station') {
       const cnt = Math.max(1, Math.min(4, STATION_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === prop.ownerId).length));
       return Math.round(STATION_RENTS[cnt - 1] * mult);
+    }
+    if (tile.type === 'utility') {
+      const cnt = Math.max(1, Math.min(2, UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === prop.ownerId).length));
+      const diceSum = (st.dice?.[0] || 3) + (st.dice?.[1] || 4);
+      return Math.round(diceSum * UTILITY_MULTIPLIERS[cnt - 1] * mult);
     }
     if (prop.houses > 0) return Math.round(tile.rent[prop.houses] * mult);
     const group = GROUPS[tile.group];
@@ -977,7 +1024,7 @@ export class GameUI {
                     ${owned
                       .map((t) => {
                         const prop = st.properties[t.id];
-                        const col = t.type === 'station' ? STATION_GROUP.color : GROUPS[t.group].color;
+                        const col = getTileGroup(t)?.color || '#475569';
                         return `<button data-open-deed="${t.id}" class="text-[9px] px-1.5 py-0.5 rounded font-bold text-white shadow-sm hover:brightness-110 transition ${
                           prop.mortgaged ? 'opacity-45 line-through' : ''
                         }" style="background:${col}" title="${esc(t.name)}">${esc(t.shortName)}${
@@ -1006,7 +1053,7 @@ export class GameUI {
         const p = this.state?.players?.[pid];
         if (p && !p.bankrupt) {
           this._pingTile(p.position);
-          if (TILES[p.position]?.type === 'province') {
+          if (isOwnableTile(TILES[p.position])) {
             this.hoveredTileId = p.position;
             this._renderHoverInspector(p.position);
           }
@@ -1162,7 +1209,8 @@ export class GameUI {
     const tile = TILES[tileId];
     const prop = st.properties[tileId];
     const isStation = tile.type === 'station';
-    const group = isStation ? STATION_GROUP : GROUPS[tile.group];
+    const isUtility = tile.type === 'utility';
+    const group = getTileGroup(tile);
     const artPath = getTileImagePath(tile.id);
     const canAct = this._canActAs(playerId);
     const isUpgrade = mode === 'UPGRADE';
@@ -1260,6 +1308,8 @@ export class GameUI {
                 ${
                   isStation
                     ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 font-bold">Thuê: 50 → 100 → 200 → 400 tỷ</span>`
+                    : isUtility
+                    ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">Thuê: 10×🎲 (1 nhà máy) • 25×🎲 (cả 2)</span>`
                     : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">Thuê: ${formatMoney(tile.rent[0])}</span>
                        <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">Độc quyền: ${formatMoney(tile.rent[0] * 2)}</span>`
                 }
@@ -1299,7 +1349,7 @@ export class GameUI {
     const st = this.state;
     const auc = st.auction;
     const tile = TILES[auc.tileId];
-    const group = GROUPS[tile.group];
+    const group = getTileGroup(tile);
     const highestBidder = auc.highestBidderId ? st.players[auc.highestBidderId] : null;
 
     // Chọn người đặt giá (Online = chính mình; Offline = chọn giữa các người chơi human chưa pass)
@@ -1668,7 +1718,7 @@ export class GameUI {
                       return `
                         <div class="flex items-center justify-between gap-2 bg-slate-800/80 p-2 rounded-xl border border-slate-700 text-xs">
                           <div class="flex items-center gap-2 min-w-0">
-                            <span class="w-3 h-3 rounded-full shrink-0" style="background:${GROUPS[tile.group].color}"></span>
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background:${getTileGroup(tile)?.color || '#475569'}"></span>
                             <div class="truncate">
                               <span class="font-bold text-white">${esc(tile.name)}</span>
                               <span class="text-[10px] text-slate-400 ml-1">${
@@ -1739,7 +1789,7 @@ export class GameUI {
           ${
             tiles.length > 0
               ? tiles
-                  .map((tid) => `<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:${GROUPS[TILES[tid].group].color}">${esc(TILES[tid].name)}</span>`)
+                  .map((tid) => `<span class="px-2 py-0.5 rounded text-[11px] font-bold text-white" style="background:${getTileGroup(TILES[tid])?.color || '#475569'}">${esc(TILES[tid].name)}</span>`)
                   .join('')
               : '<span class="text-slate-500">Không có tỉnh nào</span>'
           }
@@ -1829,18 +1879,20 @@ export class GameUI {
     const modal = document.getElementById('deed-modal-root');
     if (!modal || !this.state) return;
     const tile = TILES[tileId];
-    if (!tile || (tile.type !== 'province' && tile.type !== 'station')) return;
+    if (!isOwnableTile(tile)) return;
 
     const st = this.state;
     const prop = st.properties[tileId];
     const isStation = tile.type === 'station';
-    const group = isStation ? STATION_GROUP : GROUPS[tile.group];
+    const isUtility = tile.type === 'utility';
+    const group = getTileGroup(tile);
     const artPath = getTileImagePath(tileId);
     const owner = prop.ownerId ? st.players[prop.ownerId] : null;
     const mortgageVal = Math.floor(tile.price * 0.5);
     const unmortgageCost = Math.ceil(tile.price * 0.55);
-    const isMonopoly = !isStation && owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
+    const isMonopoly = !isStation && !isUtility && owner && group.tiles.every((id) => st.properties[id].ownerId === owner.id);
     const ownedStations = isStation && owner ? STATION_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length : 0;
+    const ownedUtilities = isUtility && owner ? UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length : 0;
 
     const curId = st.turnOrder[st.currentTurnIndex];
     const isOwnerTurn =
@@ -1918,6 +1970,13 @@ export class GameUI {
                           <span>Giá mua: <strong class="text-slate-900">${formatMoney(tile.price)}</strong></span>
                           <span>Thế chấp: <strong class="text-slate-900">${formatMoney(mortgageVal)}</strong></span>
                         </div>`
+                      : isUtility
+                      ? `<div class="flex justify-between ${ownedUtilities === 1 ? 'text-amber-700 font-black' : ''}"><span>⚡ Sở hữu 1 Nhà Máy</span><span>${UTILITY_MULTIPLIERS[0]} × tổng xúc xắc</span></div>
+                         <div class="flex justify-between ${ownedUtilities === 2 ? 'text-emerald-700 font-black' : ''}"><span>⚡💧 Độc quyền cả 2 Nhà Máy</span><span>${UTILITY_MULTIPLIERS[1]} × tổng xúc xắc</span></div>
+                         <div class="border-t border-amber-200 pt-1.5 mt-1.5 flex justify-between text-slate-600">
+                           <span>Giá mua: <strong class="text-slate-900">${formatMoney(tile.price)}</strong></span>
+                           <span>Thế chấp: <strong class="text-slate-900">${formatMoney(mortgageVal)}</strong></span>
+                         </div>`
                       : `<div class="flex justify-between ${prop.houses === 0 && !isMonopoly ? 'text-amber-700 font-black' : ''}"><span>Tiền thuê đất trống</span><span>${formatMoney(tile.rent[0])}</span></div>
                          <div class="flex justify-between ${prop.houses === 0 && isMonopoly ? 'text-emerald-700 font-black' : ''}"><span>Đủ bộ vùng màu (Độc quyền x2)</span><span>${formatMoney(tile.rent[0] * 2)}</span></div>
                          <div class="flex justify-between ${prop.houses === 1 ? 'text-amber-700 font-black' : ''}"><span>🏠 1 Chi nhánh</span><span>${formatMoney(tile.rent[1])}</span></div>
@@ -1936,7 +1995,7 @@ export class GameUI {
                   isOwnerTurn
                     ? `<div class="grid grid-cols-2 gap-2 pt-0.5">
                         ${
-                          !isStation && st.phase !== PHASES.DEBT_RESOLUTION && !prop.mortgaged && prop.houses < 5
+                          !isStation && !isUtility && st.phase !== PHASES.DEBT_RESOLUTION && !prop.mortgaged && prop.houses < 5
                             ? `<button id="deed-build" class="py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold shadow">🏗️ ${prop.houses === 4 ? 'Nâng cấp Tổ hợp' : 'Xây Chi nhánh'} (${tile.houseCost}t)</button>`
                             : ''
                         }
@@ -2008,7 +2067,7 @@ export class GameUI {
 
     const st = this.state;
     const myId = this._getControlledPlayerId();
-    const provinces = TILES.filter((t) => t.type === 'province');
+    const provinces = TILES.filter((t) => isOwnableTile(t));
 
     const filtered = provinces.filter((t) => {
       const prop = st.properties[t.id];
@@ -2040,9 +2099,17 @@ export class GameUI {
               : filtered
                   .map((t) => {
                     const prop = st.properties[t.id];
-                    const group = GROUPS[t.group];
+                    const group = getTileGroup(t);
                     const owner = prop.ownerId ? st.players[prop.ownerId] : null;
                     const art = getTileImagePath(t.id);
+                    const rentLabel =
+                      t.type === 'utility'
+                        ? owner
+                          ? `${UTILITY_MULTIPLIERS[Math.max(1, Math.min(2, UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === owner.id).length)) - 1]}×🎲`
+                          : '10×🎲'
+                        : t.type === 'station'
+                        ? formatMoney(owner ? this._calcRentPreview(t.id) : STATION_RENTS[0])
+                        : formatMoney(owner ? this._calcRentPreview(t.id) : t.rent[0]);
                     return `
                       <button data-pf-deed="${t.id}" class="deed-paper rounded-xl overflow-hidden text-left hover:scale-[1.02] transition flex flex-col">
                         <div class="px-2.5 py-1.5 text-white flex items-center justify-between" style="background:${group.color}">
@@ -2056,7 +2123,7 @@ export class GameUI {
                         <div class="p-2 text-[10.5px] space-y-0.5 bg-[#fffdf7]">
                           <div class="flex justify-between font-bold text-slate-700">
                             <span>Thuê hiện tại:</span>
-                            <span class="text-emerald-700">${formatMoney(owner ? this._calcRentPreview(t.id) : t.rent[0])}</span>
+                            <span class="text-emerald-700">${rentLabel}</span>
                           </div>
                           <div class="flex justify-between items-center text-[10px] text-slate-500">
                             <span class="truncate">${owner ? esc(owner.name) : 'Chưa có chủ'}</span>
@@ -2346,6 +2413,7 @@ export class GameUI {
         .filter(([tid, prop]) => {
           if (prop.ownerId !== pid) return false;
           const tile = TILES[Number(tid)];
+          if (tile.type !== 'province') return true;
           return !GROUPS[tile.group].tiles.some((id) => st.properties[id].houses > 0);
         })
         .map(([tid]) => TILES[Number(tid)]);
@@ -2382,7 +2450,7 @@ export class GameUI {
                         .map(
                           (t) => `<label class="flex items-center gap-2 p-1 rounded hover:bg-slate-700/50 cursor-pointer">
                             <input type="checkbox" data-offer-tile="${t.id}" ${d.offerTiles.includes(t.id) ? 'checked' : ''} />
-                            <span class="w-2.5 h-2.5 rounded-full" style="background:${GROUPS[t.group].color}"></span>
+                            <span class="w-2.5 h-2.5 rounded-full" style="background:${getTileGroup(t)?.color || '#475569'}"></span>
                             <span>${esc(t.name)}</span>
                           </label>`
                         )
@@ -2405,7 +2473,7 @@ export class GameUI {
                         .map(
                           (t) => `<label class="flex items-center gap-2 p-1 rounded hover:bg-slate-700/50 cursor-pointer">
                             <input type="checkbox" data-req-tile="${t.id}" ${d.requestTiles.includes(t.id) ? 'checked' : ''} />
-                            <span class="w-2.5 h-2.5 rounded-full" style="background:${GROUPS[t.group].color}"></span>
+                            <span class="w-2.5 h-2.5 rounded-full" style="background:${getTileGroup(t)?.color || '#475569'}"></span>
                             <span>${esc(t.name)}</span>
                           </label>`
                         )

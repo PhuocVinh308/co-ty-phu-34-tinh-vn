@@ -6,6 +6,8 @@ import {
   GAME_CONFIG,
   STATION_RENTS,
   STATION_GROUP,
+  UTILITY_MULTIPLIERS,
+  UTILITY_GROUP,
   PHASES,
   GROUPS,
   TILES,
@@ -14,7 +16,7 @@ import {
   CARD_MAP,
   TOKEN_OPTIONS,
   formatMoney,
-} from './data.js?v=36';
+} from './data.js?v=37';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -39,7 +41,7 @@ export class GameRoomController {
 
     const properties = {};
     for (const tile of TILES) {
-      if (tile.type === 'province' || tile.type === 'station') {
+      if (tile.type === 'province' || tile.type === 'station' || tile.type === 'utility') {
         properties[tile.id] = { ownerId: null, houses: 0, mortgaged: false };
       }
     }
@@ -698,7 +700,7 @@ export class GameRoomController {
       return;
     }
 
-    if (tile.type === 'province' || tile.type === 'station') {
+    if (tile.type === 'province' || tile.type === 'station' || tile.type === 'utility') {
       const prop = this.state.properties[tile.id];
       if (!prop.ownerId) {
         if (this.state.settings?.requireLapOneToBuy !== false && (p.lapsCompleted || 0) < 1) {
@@ -714,8 +716,8 @@ export class GameRoomController {
       }
 
       if (prop.ownerId === playerId) {
-        if (tile.type === 'station') {
-          this._log(`${p.name} dừng tại điểm đặc biệt của mình: ${tile.name}.`, 'info');
+        if (tile.type === 'station' || tile.type === 'utility') {
+          this._log(`${p.name} dừng tại cơ sở của mình: ${tile.name}.`, 'info');
           this._afterTileResolution();
           return;
         }
@@ -1082,6 +1084,10 @@ export class GameRoomController {
     return STATION_GROUP.tiles.filter((tid) => this.state.properties[tid]?.ownerId === playerId).length;
   }
 
+  countOwnedUtilities(playerId) {
+    return UTILITY_GROUP.tiles.filter((tid) => this.state.properties[tid]?.ownerId === playerId).length;
+  }
+
   calculateRent(tileId) {
     const tile = TILES[tileId];
     const prop = this.state.properties[tileId];
@@ -1090,6 +1096,11 @@ export class GameRoomController {
     if (tile.type === 'station') {
       const count = Math.max(1, Math.min(4, this.countOwnedStations(prop.ownerId)));
       return Math.round(STATION_RENTS[count - 1] * mult);
+    }
+    if (tile.type === 'utility') {
+      const count = Math.max(1, Math.min(2, this.countOwnedUtilities(prop.ownerId)));
+      const diceSum = (this.state.dice?.[0] || 1) + (this.state.dice?.[1] || 1);
+      return Math.round(diceSum * UTILITY_MULTIPLIERS[count - 1] * mult);
     }
     if (tile.type !== 'province') return 0;
     if (prop.houses > 0) {
@@ -1152,7 +1163,7 @@ export class GameRoomController {
   canMortgage(playerId, tileId) {
     const tile = TILES[tileId];
     const prop = this.state.properties[tileId];
-    if (!tile || (tile.type !== 'province' && tile.type !== 'station') || !prop || prop.ownerId !== playerId) {
+    if (!tile || (tile.type !== 'province' && tile.type !== 'station' && tile.type !== 'utility') || !prop || prop.ownerId !== playerId) {
       return { ok: false, reason: 'Bạn không sở hữu ô này.' };
     }
     if (prop.mortgaged) return { ok: false, reason: 'Ô này đã được thế chấp.' };
@@ -1166,7 +1177,7 @@ export class GameRoomController {
     const tile = TILES[tileId];
     const prop = this.state.properties[tileId];
     const p = this.state.players[playerId];
-    if (!tile || (tile.type !== 'province' && tile.type !== 'station') || !prop || !p || prop.ownerId !== playerId) {
+    if (!tile || (tile.type !== 'province' && tile.type !== 'station' && tile.type !== 'utility') || !prop || !p || prop.ownerId !== playerId) {
       return { ok: false, reason: 'Không hợp lệ.' };
     }
     if (!prop.mortgaged) return { ok: false, reason: 'Tỉnh không bị thế chấp.' };

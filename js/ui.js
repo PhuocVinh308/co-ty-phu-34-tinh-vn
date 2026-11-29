@@ -508,7 +508,7 @@ export class GameUI {
             <span class="shrink-0 text-xs font-black bg-black/30 px-2 py-0.5 rounded-lg">${formatMoney(tile.price)}</span>
           </div>
           <div class="p-2.5 bg-slate-950/70 flex gap-2.5 items-center">
-            ${art ? `<img src="${art}" alt="${esc(tile.name)}" class="w-16 h-16 rounded-xl object-cover border border-slate-700 shrink-0" onerror="this.style.display='none'" />` : ''}
+            ${art ? `<img src="${art}" data-zoom-tile="${tileId}" alt="${esc(tile.name)}" title="Click để xem ảnh lớn toàn màn hình" class="w-16 h-16 rounded-xl object-contain bg-[#f5efe0] border border-slate-700 shrink-0 cursor-zoom-in hover:scale-105 transition" onerror="this.style.display='none'" />` : ''}
             <div class="text-[11px] space-y-1 min-w-0">
               <div class="text-slate-200 leading-snug"><strong class="text-amber-300">🏛️</strong> ${esc(tile.landmark)}</div>
               <div class="text-slate-300 leading-snug"><strong class="text-emerald-300">🍜</strong> ${esc(tile.specialty)}</div>
@@ -538,6 +538,55 @@ export class GameUI {
         </div>
       </div>
     `;
+
+    box.querySelector('[data-zoom-tile]')?.addEventListener('click', () => {
+      this.openImageLightbox(tileId);
+    });
+  }
+
+  openImageLightbox(tileId) {
+    const tile = TILES[tileId];
+    const art = getTileImagePath(tileId);
+    if (!tile || !art) return;
+    let lb = document.getElementById('image-lightbox-root');
+    if (!lb) {
+      lb = document.createElement('div');
+      lb.id = 'image-lightbox-root';
+      lb.className = 'fixed inset-0 z-[80] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out';
+      document.body.appendChild(lb);
+    }
+    const group = tile.group ? GROUPS[tile.group] : null;
+    lb.classList.remove('hidden');
+    lb.innerHTML = `
+      <div class="max-w-xl w-full bg-slate-900 border-2 border-amber-400/70 rounded-3xl overflow-hidden shadow-2xl card-flip-in cursor-default" id="lightbox-card">
+        <div class="px-4 py-3 text-white flex items-center justify-between" style="background:${group?.color || '#1e293b'}">
+          <div>
+            ${group ? `<div class="text-[10px] font-bold uppercase tracking-widest opacity-90">${esc(group.name)}</div>` : ''}
+            <div class="text-xl font-black">${esc(tile.name)}</div>
+          </div>
+          <button id="btn-close-lightbox" class="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white font-bold">✕</button>
+        </div>
+        <div class="bg-[#f5efe0] p-3 flex items-center justify-center">
+          <img src="${art}" alt="${esc(tile.name)}" class="w-full max-h-[65vh] object-contain rounded-2xl shadow-lg" />
+        </div>
+        ${
+          tile.landmark
+            ? `<div class="p-3.5 bg-slate-950 text-xs text-slate-300 space-y-1">
+                <div><strong class="text-amber-300">🏛️ Địa danh:</strong> ${esc(tile.landmark)}</div>
+                <div><strong class="text-emerald-300">🍜 Đặc sản:</strong> ${esc(tile.specialty)}</div>
+              </div>`
+            : ''
+        }
+      </div>
+    `;
+    const close = () => {
+      lb.classList.add('hidden');
+      lb.innerHTML = '';
+    };
+    lb.onclick = (e) => {
+      if (e.target === lb) close();
+    };
+    lb.querySelector('#btn-close-lightbox')?.addEventListener('click', close);
   }
 
   _calcRentPreview(tileId) {
@@ -1626,7 +1675,7 @@ export class GameUI {
                 <div class="flex gap-3 items-center">
                   ${
                     artPath
-                      ? `<img src="${artPath}" alt="${esc(tile.name)}" class="w-24 h-24 rounded-xl object-cover border-2 border-amber-300/80 shadow-md shrink-0 ${prop.mortgaged ? 'grayscale opacity-70' : ''}" onerror="this.style.display='none'" />`
+                      ? `<img src="${artPath}" data-zoom-deed="${tileId}" alt="${esc(tile.name)}" title="Click để xem ảnh lớn toàn màn hình" class="w-24 h-24 rounded-xl object-contain bg-[#f5efe0] border-2 border-amber-300/80 shadow-md shrink-0 cursor-zoom-in hover:scale-105 transition ${prop.mortgaged ? 'grayscale opacity-70' : ''}" onerror="this.style.display='none'" />`
                       : ''
                   }
                   <div class="space-y-1.5 min-w-0">
@@ -1689,6 +1738,7 @@ export class GameUI {
     `;
 
     modal.querySelector('#btn-close-deed')?.addEventListener('click', () => this.closeTitleDeed());
+    modal.querySelector('[data-zoom-deed]')?.addEventListener('click', () => this.openImageLightbox(tileId));
     modal.querySelector('#btn-flip-deed')?.addEventListener('click', () => {
       this.deedFlippedBack = !this.deedFlippedBack;
       this._renderTitleDeedModal(tileId);

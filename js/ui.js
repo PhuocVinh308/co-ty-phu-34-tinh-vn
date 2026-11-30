@@ -855,12 +855,18 @@ export class GameUI {
       }
     }
 
-    // Bank stock
+    // Bank stock (không giới hạn — hiển thị số công trình đã xây trên bàn)
     const bankEl = document.getElementById('bank-stock');
     if (bankEl) {
+      let builtHouses = 0;
+      let builtHotels = 0;
+      for (const prop of Object.values(st.properties || {})) {
+        if (prop.houses === 5) builtHotels += 1;
+        else if (prop.houses > 0) builtHouses += prop.houses;
+      }
       bankEl.innerHTML = `
-        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">🏠 Chi nhánh: ${st.bank.houses}/${GAME_CONFIG.MAX_HOUSES_BANK}</span>
-        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">🏨 Tổ hợp: ${st.bank.hotels}/${GAME_CONFIG.MAX_HOTELS_BANK}</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold" title="Không giới hạn Chi nhánh">🏠 Chi nhánh: ${builtHouses} • ∞</span>
+        <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold" title="Không giới hạn Tổ hợp">🏨 Tổ hợp: ${builtHotels} • ∞</span>
       `;
     }
 
@@ -2188,8 +2194,6 @@ export class GameUI {
       }
     }
 
-    if (prop.houses === 4 && st.bank.hotels <= 0) return { ok: false, reason: 'Ngân hàng hết Tổ hợp' };
-    if (prop.houses < 4 && st.bank.houses <= 0) return { ok: false, reason: 'Ngân hàng hết Chi nhánh' };
     if (p.money < tile.houseCost) return { ok: false, reason: `Thiếu tiền (cần ${formatMoney(tile.houseCost)})` };
 
     return { ok: true, reason: '' };

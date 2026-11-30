@@ -349,9 +349,35 @@ export class GameRoomController {
         return this._handleSendChat(actorId, action.payload?.text);
       case 'UPDATE_VOICE':
         return this._handleUpdateVoice(actorId, action.payload || {});
+      case 'BUFF_MONEY':
+        return this._handleBuffMoney(actorId, action.payload || {});
       default:
         return { ok: false, error: `Không hỗ trợ action: ${action.type}` };
     }
+  }
+
+  _handleBuffMoney(actorId, { amount, playerIndex }) {
+    const amt = Number(amount);
+    if (!Number.isFinite(amt) || amt === 0) {
+      return { ok: false, error: 'Số tiền buff không hợp lệ.' };
+    }
+
+    let targetId = actorId;
+    if (playerIndex !== undefined && playerIndex !== null) {
+      const idx = Math.floor(Number(playerIndex)) - 1;
+      const order = this.state.turnOrder.length > 0 ? this.state.turnOrder : Object.keys(this.state.players);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= order.length) {
+        return { ok: false, error: `Không tìm thấy người chơi số ${playerIndex} (1..${order.length}).` };
+      }
+      targetId = order[idx];
+    }
+
+    const target = this.state.players[targetId];
+    if (!target) return { ok: false, error: 'Không tìm thấy người chơi mục tiêu.' };
+
+    target.money += amt;
+    this._emit(amt > 0 ? 'RECEIVE_MONEY' : 'PAY_MONEY', { playerId: targetId, amount: Math.abs(amt) });
+    return { ok: true, targetId, name: target.name, money: target.money };
   }
 
   _handleUpdateVoice(playerId, { voicePeerId, voiceActive, voiceMuted, camActive }) {
@@ -808,12 +834,9 @@ export class GameRoomController {
       p.money -= tile.houseCost;
       if (prop.houses === 4) {
         prop.houses = 5;
-        this.state.bank.hotels -= 1;
-        this.state.bank.houses = Math.min(GAME_CONFIG.MAX_HOUSES_BANK, this.state.bank.houses + 4);
         this._log(`${p.name} nâng cấp 1 Tổ hợp tại ${tile.name} (-${formatMoney(tile.houseCost)})!`, 'success');
       } else {
         prop.houses += 1;
-        this.state.bank.houses -= 1;
         this._log(`${p.name} xây Chi nhánh #${prop.houses} tại ${tile.name} (-${formatMoney(tile.houseCost)})!`, 'success');
       }
       this.state.pendingBuy = null;
@@ -1138,12 +1161,6 @@ export class GameRoomController {
       }
     }
 
-    if (prop.houses === 4) {
-      if (this.state.bank.hotels <= 0) return { ok: false, reason: 'Ngân hàng đã hết Tổ hợp (tối đa 12).' };
-    } else {
-      if (this.state.bank.houses <= 0) return { ok: false, reason: 'Ngân hàng đã hết Chi nhánh (tối đa 32).' };
-    }
-
     if (p.money < tile.houseCost) {
       return { ok: false, reason: `Không đủ tiền (cần ${formatMoney(tile.houseCost)}).` };
     }
@@ -1213,12 +1230,9 @@ export class GameRoomController {
     p.money -= tile.houseCost;
     if (prop.houses === 4) {
       prop.houses = 5;
-      this.state.bank.hotels -= 1;
-      this.state.bank.houses = Math.min(GAME_CONFIG.MAX_HOUSES_BANK, this.state.bank.houses + 4);
       this._log(`${p.name} nâng cấp 1 Tổ hợp tại ${tile.name} (-${formatMoney(tile.houseCost)})!`, 'success');
     } else {
       prop.houses += 1;
-      this.state.bank.houses -= 1;
       this._log(`${p.name} xây Chi nhánh #${prop.houses} tại ${tile.name} (-${formatMoney(tile.houseCost)}).`, 'success');
     }
     this.state.builtThisTurn = true;
@@ -1240,12 +1254,9 @@ export class GameRoomController {
 
     if (prop.houses === 5) {
       prop.houses = 4;
-      this.state.bank.hotels += 1;
-      this.state.bank.houses = Math.max(0, this.state.bank.houses - 4);
       this._log(`${p.name} bán 1 Tổ hợp tại ${tile.name}, thu về +${formatMoney(refund)}.`, 'warn');
     } else {
       prop.houses -= 1;
-      this.state.bank.houses = Math.min(GAME_CONFIG.MAX_HOUSES_BANK, this.state.bank.houses + 1);
       this._log(`${p.name} bán 1 Chi nhánh tại ${tile.name}, thu về +${formatMoney(refund)}.`, 'warn');
     }
     p.money += refund;
@@ -1414,10 +1425,7 @@ export class GameRoomController {
       debtor.jailCards = 0;
       for (const prop of Object.values(this.state.properties)) {
         if (prop.ownerId === debtorId) {
-          // Chuyển nhà về ngân hàng quy đổi tiền cho chủ nợ nếu còn
           if (prop.houses > 0) {
-            if (prop.houses === 5) this.state.bank.hotels += 1;
-            else this.state.bank.houses = Math.min(GAME_CONFIG.MAX_HOUSES_BANK, this.state.bank.houses + prop.houses);
             prop.houses = 0;
           }
           prop.ownerId = creditor.id;
@@ -1428,10 +1436,6 @@ export class GameRoomController {
       debtor.jailCards = 0;
       for (const prop of Object.values(this.state.properties)) {
         if (prop.ownerId === debtorId) {
-          if (prop.houses > 0) {
-            if (prop.houses === 5) this.state.bank.hotels += 1;
-            else this.state.bank.houses = Math.min(GAME_CONFIG.MAX_HOUSES_BANK, this.state.bank.houses + prop.houses);
-          }
           prop.ownerId = null;
           prop.houses = 0;
           prop.mortgaged = false;

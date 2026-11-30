@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=39';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=39';
-import { GameUI } from './ui.js?v=40';
+import { P2PNetworkManager } from './network.js?v=43';
+import { GameUI } from './ui.js?v=43';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;
@@ -957,3 +957,47 @@ function initCustomCharacterCreator() {
 
 initLobbyUI();
 initCustomCharacterCreator();
+
+// ============================================================================
+// CONSOLE HELPER: BUFF(amount) | BUFF(amount, playerNumber)
+// - BUFF(100)    -> cộng 100 cho bản thân (hoặc người đang tới lượt ở chế độ Offline)
+// - BUFF(100, 1) -> cộng 100 cho người chơi số 1 (theo thứ tự danh sách 1, 2, 3...)
+// ============================================================================
+function consoleBuff(amount, playerNumber) {
+  const st = net.latestState;
+  if (!st) {
+    console.warn('[BUFF] Chưa vào ván game.');
+    return;
+  }
+  const amt = Number(amount);
+  if (!Number.isFinite(amt) || amt === 0) {
+    console.warn('[BUFF] Cách dùng: BUFF(100) hoặc BUFF(100, 1)');
+    return;
+  }
+
+  const order = st.turnOrder?.length ? st.turnOrder : Object.keys(st.players || {});
+  let asPlayerId = net.myPlayerId;
+  if (net.mode === 'offline' && playerNumber === undefined) {
+    const curId = st.turnOrder?.[st.currentTurnIndex];
+    if (curId && st.players?.[curId]) asPlayerId = curId;
+  }
+
+  const payload = { amount: amt };
+  if (playerNumber !== undefined && playerNumber !== null) {
+    const idx = Math.floor(Number(playerNumber)) - 1;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= order.length) {
+      console.warn(`[BUFF] Không có người chơi số ${playerNumber}. Danh sách hiện tại:`, order.map((id, i) => `${i + 1}: ${st.players[id]?.name}`));
+      return;
+    }
+    payload.playerIndex = Number(playerNumber);
+  }
+
+  const targetId = payload.playerIndex ? order[Math.floor(payload.playerIndex) - 1] : asPlayerId;
+  const target = st.players?.[targetId];
+
+  net.sendAction({ type: 'BUFF_MONEY', asPlayerId, payload });
+  console.log(`[BUFF] ${amt > 0 ? '+' : ''}${amt} cho ${target?.name || targetId} (${formatMoney((target?.money || 0) + amt)})`);
+}
+
+window.BUFF = consoleBuff;
+window.buff = consoleBuff;

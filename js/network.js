@@ -3,23 +3,45 @@
 // ============================================================================
 
 import { GAME_CONFIG, PHASES } from './data.js?v=39';
-import { GameRoomController } from './engine.js?v=43';
+import { GameRoomController } from './engine.js?v=44';
 
 const ICE_CONFIG = {
   iceServers: [
+    // STUN servers (kết nối trực tiếp nhanh nhất khi cùng mạng / NAT mở)
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'stun:stun2.l.google.com:19302' },
-    { urls: 'stun:stun3.l.google.com:19302' },
-    { urls: 'stun:stun4.l.google.com:19302' },
     { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: 'stun:openrelay.metered.ca:80' },
+    // TURN relay servers (bắt buộc để vượt NAT đối xứng, 4G/5G Viettel/VNPT/Mobi & Wi-Fi chặn P2P)
+    {
+      urls: 'turn:openrelay.metered.ca:80',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
+    {
+      urls: 'turns:openrelay.metered.ca:443?transport=tcp',
+      username: 'openrelayproject',
+      credential: 'openrelayproject',
+    },
   ],
-  iceCandidatePoolSize: 6,
+  iceCandidatePoolSize: 8,
 };
 
 const PEER_OPTIONS = {
   config: ICE_CONFIG,
   pingInterval: 5000, // Giữ kết nối signaling server không bị rớt khi chờ bạn vào phòng
+  debug: 1,
 };
 
 export function generateRoomCode() {
@@ -150,9 +172,18 @@ export class P2PNetworkManager {
       this.peer = peer;
 
       let resolved = false;
+      const initTimeout = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          this.onError('Máy chủ kết nối WebRTC phản hồi chậm. Vui lòng thử bấm "Tạo phòng" lại.');
+          resolve(false);
+        }
+      }, 15000);
+
       peer.on('open', () => {
         if (resolved) return;
         resolved = true;
+        clearTimeout(initTimeout);
         this.engine = new GameRoomController({
           roomCode: this.roomCode,
           hostId: this.myPlayerId,
@@ -181,6 +212,7 @@ export class P2PNetworkManager {
       peer.on('error', (err) => {
         if (!resolved) {
           resolved = true;
+          clearTimeout(initTimeout);
           this.onError(`Lỗi WebRTC (Host): ${err.message || err.type}`);
           resolve(false);
         }
@@ -350,16 +382,18 @@ export class P2PNetworkManager {
   _connectToHost(targetPeerId, isRejoin = false, resolveInit = null) {
     if (!this.peer || this.peer.destroyed) return;
 
-    const conn = this.peer.connect(targetPeerId, { reliable: true });
+    // Dùng serialization: 'json' để tương thích tuyệt đối giữa iOS Safari, Android Chrome, Windows & macOS
+    const conn = this.peer.connect(targetPeerId, { reliable: true, serialization: 'json' });
     this.hostConn = conn;
 
     let opened = false;
     const openTimeout = setTimeout(() => {
       if (!opened && resolveInit) {
-        this.onError(`Hết thời gian kết nối tới phòng ${this.roomCode}. Kiểm tra lại mã phòng hoặc thử đổi sang Wi-Fi/4G khác.`);
+        try { conn.close(); } catch (_) {}
+        this.onError(`Hết thời gian kết nối tới phòng ${this.roomCode}. Hãy kiểm tra Chủ phòng vẫn đang mở trang và thử kết nối lại.`);
         resolveInit(false);
       }
-    }, 15000);
+    }, 22000);
 
     conn.on('open', () => {
       opened = true;

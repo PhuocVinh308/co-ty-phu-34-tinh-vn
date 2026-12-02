@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=39';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=43';
-import { GameUI } from './ui.js?v=43';
+import { P2PNetworkManager } from './network.js?v=45';
+import { GameUI } from './ui.js?v=44';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;
@@ -111,6 +111,11 @@ function playSoundForEvent(state) {
       break;
     case 'GAME_OVER':
       sound.winFanfare();
+      break;
+    case 'GAME_RESTARTED':
+      sound.click();
+      ui.closeAllLocalModals();
+      showToast('🔄 Đã bắt đầu ván mới!', 'success');
       break;
     case 'PLAYER_LEFT':
       if (ev.payload?.name && ev.payload?.playerId !== net.myPlayerId) {
@@ -275,6 +280,11 @@ function renderScreenForState(state) {
     const hudCamBtn = document.getElementById('btn-toggle-cam');
     if (hudCamBtn) {
       hudCamBtn.classList.toggle('hidden', state.mode !== 'online');
+    }
+    const hudRestartBtn = document.getElementById('btn-restart-game');
+    if (hudRestartBtn) {
+      const canRestart = net.isHost || state.mode === 'offline';
+      hudRestartBtn.classList.toggle('hidden', !canRestart);
     }
 
     ui.render(state, {
@@ -525,6 +535,16 @@ function initLobbyUI() {
     sound.click();
     net.disconnect();
     renderScreenForState(null);
+  });
+  document.getElementById('btn-restart-game')?.addEventListener('click', () => {
+    sound.click();
+    const st = net.latestState;
+    if (!st) return;
+    if (st.phase !== PHASES.GAME_OVER) {
+      const ok = window.confirm('Bắt đầu lại ván mới với cùng người chơi & cài đặt hiện tại?');
+      if (!ok) return;
+    }
+    net.sendAction({ type: 'RESTART_GAME' });
   });
   document.getElementById('btn-leave-game')?.addEventListener('click', () => {
     sound.click();
@@ -957,47 +977,3 @@ function initCustomCharacterCreator() {
 
 initLobbyUI();
 initCustomCharacterCreator();
-
-// ============================================================================
-// CONSOLE HELPER: BUFF(amount) | BUFF(amount, playerNumber)
-// - BUFF(100)    -> cộng 100 cho bản thân (hoặc người đang tới lượt ở chế độ Offline)
-// - BUFF(100, 1) -> cộng 100 cho người chơi số 1 (theo thứ tự danh sách 1, 2, 3...)
-// ============================================================================
-function consoleBuff(amount, playerNumber) {
-  const st = net.latestState;
-  if (!st) {
-    console.warn('[BUFF] Chưa vào ván game.');
-    return;
-  }
-  const amt = Number(amount);
-  if (!Number.isFinite(amt) || amt === 0) {
-    console.warn('[BUFF] Cách dùng: BUFF(100) hoặc BUFF(100, 1)');
-    return;
-  }
-
-  const order = st.turnOrder?.length ? st.turnOrder : Object.keys(st.players || {});
-  let asPlayerId = net.myPlayerId;
-  if (net.mode === 'offline' && playerNumber === undefined) {
-    const curId = st.turnOrder?.[st.currentTurnIndex];
-    if (curId && st.players?.[curId]) asPlayerId = curId;
-  }
-
-  const payload = { amount: amt };
-  if (playerNumber !== undefined && playerNumber !== null) {
-    const idx = Math.floor(Number(playerNumber)) - 1;
-    if (!Number.isInteger(idx) || idx < 0 || idx >= order.length) {
-      console.warn(`[BUFF] Không có người chơi số ${playerNumber}. Danh sách hiện tại:`, order.map((id, i) => `${i + 1}: ${st.players[id]?.name}`));
-      return;
-    }
-    payload.playerIndex = Number(playerNumber);
-  }
-
-  const targetId = payload.playerIndex ? order[Math.floor(payload.playerIndex) - 1] : asPlayerId;
-  const target = st.players?.[targetId];
-
-  net.sendAction({ type: 'BUFF_MONEY', asPlayerId, payload });
-  console.log(`[BUFF] ${amt > 0 ? '+' : ''}${amt} cho ${target?.name || targetId} (${formatMoney((target?.money || 0) + amt)})`);
-}
-
-window.BUFF = consoleBuff;
-window.buff = consoleBuff;

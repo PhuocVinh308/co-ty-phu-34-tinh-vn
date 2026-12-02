@@ -4,8 +4,8 @@
 
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=39';
 import { sound } from './audio.js?v=27';
-import { P2PNetworkManager } from './network.js?v=46';
-import { GameUI } from './ui.js?v=44';
+import { P2PNetworkManager } from './network.js?v=47';
+import { GameUI } from './ui.js?v=47';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;

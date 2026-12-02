@@ -78,13 +78,23 @@ body {
 }
 
 /* Góc nhìn 2.5D Isometric cân đối: nhìn trọn đủ cả 44 ô + hỗ trợ xoay 360° riêng cho từng người chơi */
+.board-wrapper {
+  will-change: transform;
+}
+
 .board-viewport.view-3d .board-wrapper {
   transform: rotateX(var(--board-tilt-x, 24deg)) rotateZ(var(--board-rot-z, 0deg)) scale(0.82) translateY(-18px);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
     0 10px 0 #162922,
     0 12px 0 rgba(217, 164, 65, 0.55),
-    0 38px 70px rgba(0, 0, 0, 0.78);
+    0 28px 48px rgba(0, 0, 0, 0.72);
+}
+
+/* Tắt animation nền sảnh khi ẩn để không đốt GPU trong trận */
+#lobby-screen.hidden .lobby-orb,
+#lobby-screen.hidden .lobby-float-item {
+  animation: none !important;
 }
 
 .board-viewport.view-3d.dragging-3d .board-wrapper,
@@ -146,6 +156,7 @@ body {
   gap: 6px;
   padding: 10px 12px;
   overflow: hidden;
+  contain: layout style;
   box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.35);
 }
 
@@ -189,7 +200,8 @@ body {
   border-radius: 5px;
   cursor: pointer;
   user-select: none;
-  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  contain: layout style;
   overflow: visible;
   transform-style: preserve-3d;
 }
@@ -446,7 +458,7 @@ body {
 .tile-corner-label {
   position: relative;
   z-index: 3;
-  background: rgba(15, 23, 42, 0.82);
+  background: rgba(15, 23, 42, 0.88);
   color: #fef3c7;
   padding: 2px 5px;
   border-radius: 6px;
@@ -454,8 +466,7 @@ body {
   font-weight: 900;
   line-height: 1.1;
   text-align: center;
-  backdrop-filter: blur(2px);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
 }
 
 .tile-corner-sub {

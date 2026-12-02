@@ -352,7 +352,12 @@ export class P2PNetworkManager {
   _onHostStateUpdate(snapshot) {
     this.latestState = snapshot;
     if (this.mode === 'online' && this.topics) {
-      this._publish(this.topics.state, { type: 'STATE_SYNC', state: snapshot });
+      // Cắt gọn lịch sử logs khi phát qua mạng để gói tin nhẹ và đồng bộ tức thì
+      const wireState =
+        snapshot.logs && snapshot.logs.length > 25
+          ? { ...snapshot, logs: snapshot.logs.slice(0, 25) }
+          : snapshot;
+      this._publish(this.topics.state, { type: 'STATE_SYNC', state: wireState });
     }
     this._syncVoiceMesh(snapshot);
     this.onState(snapshot);

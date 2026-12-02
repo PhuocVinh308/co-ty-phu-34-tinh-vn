@@ -125,6 +125,15 @@ export class GameUI {
     this._lastFxSeq = 0;
     this.activeSpeech = {};
 
+    // Bộ đệm DOM & dirty-check giúp tránh querySelector và re-render thừa -> 60fps mượt mà
+    this._tileDom = {};
+    this._jailPawnsLayer = null;
+    this._tileRenderCache = {};
+    this._occupiedPawnLayers = new Set();
+    this._lastPawnSig = '';
+    this._lastLogSig = '';
+    this._lastChatSig = '';
+
     this._buildStaticBoard();
     this._init3DDice();
   }
@@ -150,12 +159,15 @@ export class GameUI {
     // Giữ lại .board-center đã có sẵn trong HTML
     const existingTiles = board.querySelectorAll('.tile');
     existingTiles.forEach((el) => el.remove());
+    this._tileDom = {};
+    this._tileRenderCache = {};
+    this._jailPawnsLayer = null;
 
     for (const tile of TILES) {
       const pos = getTileGridPosition(tile.id);
       const artPath = getTileImagePath(tile.id);
       const artTag = artPath
-        ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art-bg" loading="lazy" onerror="this.style.display='none'" />`
+        ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art-bg" loading="lazy" decoding="async" onerror="this.style.display='none'" />`
         : '';
 
       const el = document.createElement('div');
@@ -240,7 +252,7 @@ export class GameUI {
         if (isSpecial) el.classList.add('tile-special');
         el.dataset.group = group.id;
         const artImg = artPath
-          ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art" loading="lazy" onerror="this.style.display='none'" />`
+          ? `<img src="${artPath}" alt="${esc(tile.name)}" class="tile-art" loading="lazy" decoding="async" onerror="this.style.display='none'" />`
           : '<div class="flex-1"></div>';
 
         // Bố cục dọc thống nhất cho MỌI ô tỉnh, 4 Điểm Đặc Biệt & 2 Nhà Máy Điện/Nước
@@ -277,6 +289,18 @@ export class GameUI {
       });
 
       board.appendChild(el);
+
+      // Lưu cache DOM của từng ô để render không cần querySelector lặp lại
+      this._tileDom[tile.id] = {
+        el,
+        bar: el.querySelector(`[data-region-bar="${tile.id}"]`),
+        bWrap: el.querySelector(`[data-buildings="${tile.id}"]`),
+        priceEl: el.querySelector(`[data-price="${tile.id}"]`),
+        pawnsLayer: el.querySelector(`[data-pawns="${tile.id}"]`),
+      };
+      if (tile.type === 'jail') {
+        this._jailPawnsLayer = el.querySelector('[data-pawns-jail="true"]');
+      }
     }
   }
 
@@ -382,7 +406,7 @@ export class GameUI {
   }
 
   _pingTile(tileId) {
-    const el = document.querySelector(`.tile[data-tile-id="${tileId}"]`);
+    const el = this._tileDom[tileId]?.el;
     if (!el) return;
     el.classList.remove('tile-ping');
     void el.offsetWidth;
@@ -390,7 +414,7 @@ export class GameUI {
   }
 
   _spawnFloatingFx(tileId, text, tone = 'emerald') {
-    const el = document.querySelector(`.tile[data-tile-id="${tileId}"]`);
+    const el = this._tileDom[tileId]?.el;
     if (!el) return;
     const toneStyles = {
       emerald: 'background:#059669; color:#ffffff; border:1.5px solid #6ee7b7;',
@@ -550,24 +574,48 @@ export class GameUI {
     if (!st) return;
 
     const currentPlayer = st.players[st.turnOrder[st.currentTurnIndex]];
+    const activePos = currentPlayer && !currentPlayer.bankrupt ? currentPlayer.position : -1;
 
     for (const tile of TILES) {
-      const el = document.querySelector(`.tile[data-tile-id="${tile.id}"]`);
-      if (!el) continue;
+      const dom = this._tileDom[tile.id];
+      if (!dom) continue;
+      const { el, bar, bWrap, priceEl } = dom;
+      const isActive = activePos === tile.id;
 
-      el.classList.toggle('tile-active-land', currentPlayer && !currentPlayer.bankrupt && currentPlayer.position === tile.id);
+      if (!isOwnableTile(tile)) {
+        const key = isActive ? '1' : '0';
+        if (this._tileRenderCache[tile.id] !== key) {
+          this._tileRenderCache[tile.id] = key;
+          el.classList.toggle('tile-active-land', isActive);
+        }
+        continue;
+      }
 
-      if (!isOwnableTile(tile)) continue;
       const prop = st.properties[tile.id];
+      const owner = prop.ownerId ? st.players[prop.ownerId] : null;
+      const isSpecial = tile.type === 'station' || tile.type === 'utility';
+      let priceText = `${tile.price}t`;
+      if (owner) {
+        if (prop.mortgaged) {
+          priceText = 'CẦM';
+        } else if (tile.type === 'utility') {
+          const uCnt = Math.max(1, Math.min(2, UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === prop.ownerId).length));
+          priceText = `${UTILITY_MULTIPLIERS[uCnt - 1]}×🎲`;
+        } else {
+          priceText = `${this._calcRentPreview(tile.id)}t`;
+        }
+      }
 
+      const sig = `${isActive ? 1 : 0}|${owner?.id || ''}|${owner?.colorId || ''}|${prop.mortgaged ? 1 : 0}|${prop.houses}|${priceText}`;
+      if (this._tileRenderCache[tile.id] === sig) continue;
+      this._tileRenderCache[tile.id] = sig;
+
+      el.classList.toggle('tile-active-land', isActive);
       el.classList.toggle('tile-mortgaged', Boolean(prop.mortgaged));
 
       // Dải màu vùng: chứa huy hiệu chủ sở hữu (ô tỉnh có sao vàng VN; ô đặc biệt nền trắng)
-      const isSpecial = tile.type === 'station' || tile.type === 'utility';
-      const bar = el.querySelector(`[data-region-bar="${tile.id}"]`);
       if (bar) {
-        if (prop.ownerId && st.players[prop.ownerId]) {
-          const owner = st.players[prop.ownerId];
+        if (owner) {
           bar.innerHTML = `<span class="owner-badge" style="background:${owner.color}; border-color:${isSpecial ? '#0f172a' : '#ffffff'}" title="Chủ sở hữu: ${esc(owner.name)}"></span>`;
         } else if (isSpecial) {
           bar.innerHTML = `<span class="text-[7px] font-black tracking-tight text-slate-500 uppercase leading-none">${tile.type === 'station' ? 'ĐẶC BIỆT' : 'ĐIỆN • NƯỚC'}</span>`;
@@ -577,33 +625,22 @@ export class GameUI {
       }
 
       // Mô hình Nhà 3D đồng bộ màu quân cờ chủ sở hữu (chỉ re-render khi số tầng hoặc chủ đổi)
-      const owner = prop.ownerId ? st.players[prop.ownerId] : null;
       const bKey = `${prop.houses}_${owner?.colorId || 'none'}`;
-      const bWrap = el.querySelector(`[data-buildings="${tile.id}"]`);
       if (bWrap && bWrap.dataset.renderedHouses !== bKey) {
         bWrap.dataset.renderedHouses = bKey;
         bWrap.innerHTML = this._renderTileBuildings(prop.houses, owner);
       }
 
       // Giá hoặc tiền thuê (luôn hiển thị đủ 3 chữ số với tabular-nums)
-      const priceEl = el.querySelector(`[data-price="${tile.id}"]`);
-      if (prop.ownerId && st.players[prop.ownerId]) {
-        if (priceEl) {
-          if (prop.mortgaged) {
-            priceEl.textContent = 'CẦM';
-          } else if (tile.type === 'utility') {
-            const uCnt = Math.max(1, Math.min(2, UTILITY_GROUP.tiles.filter((id) => st.properties[id]?.ownerId === prop.ownerId).length));
-            priceEl.textContent = `${UTILITY_MULTIPLIERS[uCnt - 1]}×🎲`;
-          } else {
-            priceEl.textContent = `${this._calcRentPreview(tile.id)}t`;
-          }
+      if (priceEl) {
+        priceEl.textContent = priceText;
+        if (owner) {
           priceEl.style.background = prop.mortgaged ? '#b91c1c' : '#0f172a';
           priceEl.style.color = prop.mortgaged ? '#ffffff' : '#fde047';
+        } else {
+          priceEl.style.background = isSpecial ? '#ffffff' : '#1e293b';
+          priceEl.style.color = isSpecial ? '#0f172a' : '#f8fafc';
         }
-      } else if (priceEl) {
-        priceEl.textContent = `${tile.price}t`;
-        priceEl.style.background = isSpecial ? '#ffffff' : '#1e293b';
-        priceEl.style.color = isSpecial ? '#0f172a' : '#f8fafc';
       }
     }
   }
@@ -777,19 +814,32 @@ export class GameUI {
     const st = this.state;
     if (!st) return;
 
-    document.querySelectorAll('[data-pawns], [data-pawns-jail]').forEach((layer) => {
-      layer.innerHTML = '';
-    });
-
     const curId = st.turnOrder[st.currentTurnIndex];
+    const sigParts = [curId || '', this.hoppingPlayerId || ''];
+    for (const pid of st.turnOrder) {
+      const p = st.players[pid];
+      if (!p || p.bankrupt) continue;
+      const pos = this.visualPositions[pid] ?? p.position;
+      sigParts.push(`${pid}:${pos}:${p.inJail ? 1 : 0}:${this.activeSpeech[pid]?.text || ''}`);
+    }
+    const sig = sigParts.join('|');
+    if (sig === this._lastPawnSig) return;
+    this._lastPawnSig = sig;
+
+    // Chỉ xóa đúng các ô từng có quân cờ (1-6 ô thay vì quét cả 45 ô)
+    for (const layer of this._occupiedPawnLayers) {
+      layer.innerHTML = '';
+    }
+    this._occupiedPawnLayers.clear();
+
     for (const pid of st.turnOrder) {
       const p = st.players[pid];
       if (!p || p.bankrupt) continue;
       const pos = this.visualPositions[pid] ?? p.position;
       const container =
         p.inJail && pos === GAME_CONFIG.JAIL_TILE
-          ? document.querySelector('[data-pawns-jail="true"]')
-          : document.querySelector(`[data-pawns="${pos}"]`);
+          ? this._jailPawnsLayer
+          : this._tileDom[pos]?.pawnsLayer;
       if (!container) continue;
 
       const pawn = document.createElement('div');
@@ -805,11 +855,12 @@ export class GameUI {
         : '';
 
       if (p.tokenImage) {
-        pawn.innerHTML = `${speech}${nameplate}<img src="${p.tokenImage}" alt="${esc(p.name)}" onerror="this.outerHTML='<span class=\\'player-token-fallback\\' style=\\'background:${p.color}\\'>${p.icon}</span>'" />`;
+        pawn.innerHTML = `${speech}${nameplate}<img src="${p.tokenImage}" alt="${esc(p.name)}" decoding="async" onerror="this.outerHTML='<span class=\\'player-token-fallback\\' style=\\'background:${p.color}\\'>${p.icon}</span>'" />`;
       } else {
         pawn.innerHTML = `${speech}${nameplate}<span class="player-token-fallback" style="background:${p.color}">${p.icon}</span>`;
       }
       container.appendChild(pawn);
+      this._occupiedPawnLayers.add(container);
     }
   }
 
@@ -1124,23 +1175,28 @@ export class GameUI {
     const chatEl = document.getElementById('chat-messages');
     if (chatEl && this.state) {
       const msgs = this.state.chatMessages || [];
-      if (msgs.length === 0) {
-        chatEl.innerHTML = `<div class="text-center text-[11px] text-slate-500 py-4">Chưa có tin nhắn nào. Gửi lời chào đến cả phòng nhé! 👋</div>`;
-      } else {
-        chatEl.innerHTML = msgs
-          .map(
-            (m) => `
-              <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2.5 py-1.5 leading-snug">
-                <div class="flex items-center justify-between gap-1 mb-0.5">
-                  <span class="font-black text-[10.5px] truncate" style="color:${m.color}">${esc(m.name)}</span>
-                  <span class="text-[9px] text-slate-500 shrink-0">${m.time}</span>
+      const lastMsg = msgs[msgs.length - 1];
+      const chatSig = `${msgs.length}_${lastMsg?.time || ''}_${lastMsg?.text || ''}`;
+      if (chatSig !== this._lastChatSig) {
+        this._lastChatSig = chatSig;
+        if (msgs.length === 0) {
+          chatEl.innerHTML = `<div class="text-center text-[11px] text-slate-500 py-4">Chưa có tin nhắn nào. Gửi lời chào đến cả phòng nhé! 👋</div>`;
+        } else {
+          chatEl.innerHTML = msgs
+            .map(
+              (m) => `
+                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2.5 py-1.5 leading-snug">
+                  <div class="flex items-center justify-between gap-1 mb-0.5">
+                    <span class="font-black text-[10.5px] truncate" style="color:${m.color}">${esc(m.name)}</span>
+                    <span class="text-[9px] text-slate-500 shrink-0">${m.time}</span>
+                  </div>
+                  <div class="text-[11.5px] text-slate-200 break-words">${esc(m.text)}</div>
                 </div>
-                <div class="text-[11.5px] text-slate-200 break-words">${esc(m.text)}</div>
-              </div>
-            `
-          )
-          .join('');
-        chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
+              `
+            )
+            .join('');
+          chatEl.scrollTop = chatEl.scrollHeight;
+        }
       }
     }
   }
@@ -1163,21 +1219,27 @@ export class GameUI {
   _renderLogs() {
     const logEl = document.getElementById('center-logs');
     if (!logEl || !this.state) return;
+    const logs = this.state.logs || [];
+    const top = logs[0];
+    const logSig = `${logs.length}_${top?.time || ''}_${top?.text || ''}`;
+    if (logSig === this._lastLogSig) return;
+    this._lastLogSig = logSig;
+
     const toneClass = {
       info: 'text-slate-200',
       success: 'text-emerald-300 font-semibold',
       warn: 'text-amber-300 font-semibold',
       danger: 'text-rose-300 font-bold',
     };
-    // Hiển thị theo thứ tự thời gian (mới nhất ở dưới) & tự cuộn mượt xuống cuối
-    const ordered = [...this.state.logs.slice(0, 35)].reverse();
+    // Hiển thị theo thứ tự thời gian (mới nhất ở dưới) & cuộn tức thì không gây reflow mượt giả
+    const ordered = [...logs.slice(0, 28)].reverse();
     logEl.innerHTML = ordered
       .map(
         (l) =>
           `<div class="text-[10.5px] leading-snug py-0.5 border-b border-slate-700/50 flex items-start gap-1 ${toneClass[l.tone] || 'text-slate-200'}"><span class="shrink-0">${this._getLogIcon(l.text)}</span><span><span class="text-[9px] text-slate-400 mr-1">[${l.time}]</span>${esc(l.text)}</span></div>`
       )
       .join('');
-    logEl.scrollTo({ top: logEl.scrollHeight, behavior: 'smooth' });
+    logEl.scrollTop = logEl.scrollHeight;
   }
 
   // --------------------------------------------------------------------------
@@ -1851,6 +1913,7 @@ export class GameUI {
   _renderGameOverModal(host) {
     const st = this.state;
     const winner = st.players[st.winnerId];
+    const canRestart = this.isHost || st.mode === 'offline';
     host.classList.remove('hidden');
     host.innerHTML = `
       <div class="bg-slate-900 border-2 border-amber-400 rounded-2xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl card-flip-in">
@@ -1858,12 +1921,34 @@ export class GameUI {
         <div class="text-xs font-black uppercase tracking-widest text-amber-400">CHÚC MỪNG TỶ PHÚ SỐ 1 VIỆT NAM</div>
         <div class="text-3xl font-black text-white">${esc(winner?.name || 'Người chiến thắng')}</div>
         <div class="text-sm text-emerald-400 font-bold">Tài sản tiền mặt: ${formatMoney(winner?.money || 0)}</div>
-        <button id="btn-back-lobby-gameover" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm">Quay về Sảnh chính</button>
+        <div class="space-y-2 pt-1">
+          ${
+            canRestart
+              ? `<button id="btn-restart-gameover" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-lg transition">🔄 Chơi lại ván mới</button>`
+              : `<div class="text-xs text-slate-400 py-1">⏳ Chờ chủ phòng bấm <strong>Chơi lại</strong>...</div>`
+          }
+          <button id="btn-back-lobby-gameover" class="w-full py-2.5 rounded-xl bg-amber-500/90 hover:bg-amber-400 text-slate-950 font-black text-sm transition">Quay về Sảnh chính</button>
+        </div>
       </div>
     `;
+    host.querySelector('#btn-restart-gameover')?.addEventListener('click', () => {
+      this.onAction({ type: 'RESTART_GAME' });
+    });
     host.querySelector('#btn-back-lobby-gameover')?.addEventListener('click', () => {
       window.location.href = window.location.pathname;
     });
+  }
+
+  closeAllLocalModals() {
+    this.closeTitleDeed();
+    this.closeDeedPortfolio();
+    this.closeBuildManager();
+    this.tradeDraft = null;
+    const tradeModal = document.getElementById('trade-modal-root');
+    if (tradeModal) {
+      tradeModal.innerHTML = '';
+      tradeModal.classList.add('hidden');
+    }
   }
 
   // --------------------------------------------------------------------------

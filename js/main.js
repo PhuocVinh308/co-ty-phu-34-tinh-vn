@@ -5,7 +5,7 @@
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=39';
 import { sound } from './audio.js?v=27';
 import { P2PNetworkManager } from './network.js?v=47';
-import { GameUI } from './ui.js?v=48';
+import { GameUI } from './ui.js?v=49';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;
@@ -663,6 +663,14 @@ function initLobbyUI() {
     }
   });
   document.addEventListener('fullscreenchange', syncFsLabel);
+
+  // Nút tiện ích ở thanh đáy điện thoại gọi trực tiếp nút HUD tương ứng
+  document.querySelectorAll('[data-mob-proxy]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = document.getElementById(btn.dataset.mobProxy);
+      if (target) target.click();
+    });
+  });
 
   // Mở/đóng bảng danh sách Tỷ Phú dạng drawer trên điện thoại
   const mobDrawerPanel = document.getElementById('right-sidebar-panel');

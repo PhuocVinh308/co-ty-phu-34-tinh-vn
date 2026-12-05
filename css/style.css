@@ -88,10 +88,10 @@ body {
 
 @media (max-width: 767px) {
   .board-wrapper {
-    width: min(99vw, calc(100dvh - 110px));
-    height: min(99vw, calc(100dvh - 110px));
+    width: min(99vw, calc(100dvh - 196px));
+    height: min(99vw, calc(100dvh - 196px));
     max-width: 99vw;
-    max-height: calc(100dvh - 110px);
+    max-height: calc(100dvh - 196px);
     padding: 3px;
     border-radius: 9px;
   }

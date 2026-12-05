@@ -20,7 +20,7 @@
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <!-- Custom Board CSS -->
-  <link rel="stylesheet" href="./css/style.css?v=48" />
+  <link rel="stylesheet" href="./css/style.css?v=49" />
 </head>
 <body class="antialiased selection:bg-amber-500/30">
 
@@ -279,20 +279,20 @@
         <button id="btn-toggle-voice" class="hidden px-2 sm:px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-700 border border-emerald-500/40 text-emerald-300 text-[11px] sm:text-xs font-black shadow transition shrink-0">🎙️<span class="hidden sm:inline"> Bật Voice</span></button>
         <button id="btn-toggle-cam" class="hidden px-2 sm:px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-sky-700 border border-sky-500/40 text-sky-300 text-[11px] sm:text-xs font-black shadow transition shrink-0">📹<span class="hidden sm:inline"> Video Call</span></button>
         <button id="btn-leave-voice" class="hidden px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-700 text-rose-200 text-xs font-bold transition shrink-0" title="Ngắt Call">📴</button>
-        <button id="btn-toggle-fullscreen" class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-black shadow transition shrink-0">⛶ Toàn màn hình</button>
-        <button id="btn-toggle-3d" class="px-2 sm:px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] sm:text-xs font-black shadow transition shrink-0">📐<span class="hidden sm:inline"> Góc nhìn 3D</span><span class="sm:hidden"> 3D</span></button>
+        <button id="btn-toggle-fullscreen" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 text-xs font-black shadow transition shrink-0">⛶ Toàn màn hình</button>
+        <button id="btn-toggle-3d" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black shadow transition shrink-0">📐 Góc nhìn 3D</button>
         <div id="controls-3d-rotate" class="hidden items-center gap-0.5 sm:gap-1 bg-slate-800/90 border border-amber-400/40 rounded-lg px-1 sm:px-1.5 py-0.5 shadow shrink-0">
           <button id="btn-rot-left" class="px-1 sm:px-1.5 py-0.5 rounded hover:bg-slate-700 text-amber-300 text-xs font-black" title="Xoay trái 90°">⟲</button>
           <button id="btn-rot-auto" class="px-1 sm:px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] sm:text-[10.5px] font-black transition" title="Tự xoay bàn cờ 3D theo vị trí quân của bạn">🎯<span class="hidden sm:inline"> Theo quân</span></button>
           <button id="btn-rot-right" class="px-1 sm:px-1.5 py-0.5 rounded hover:bg-slate-700 text-amber-300 text-xs font-black" title="Xoay phải 90°">⟳</button>
           <button id="btn-rot-reset" class="hidden sm:inline-block px-1.5 py-0.5 rounded hover:bg-slate-700 text-slate-300 text-[10.5px] font-bold" title="Đưa về góc 0°">0°</button>
         </div>
-        <button id="btn-open-build" class="px-2 sm:px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] sm:text-xs font-black shadow shrink-0" title="Xây nhà">🏗️<span class="hidden sm:inline"> Xây nhà</span></button>
-        <button id="btn-open-deeds" class="px-2 sm:px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] sm:text-xs font-black shadow shrink-0" title="Sổ Bằng Khoán">📜<span class="hidden sm:inline"> Sổ Bằng Khoán</span></button>
-        <button id="btn-mobile-drawer" class="xl:hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-[11px] font-black shadow shrink-0" title="Xem Tỷ Phú &amp; Chat">👥</button>
+        <button id="btn-open-build" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black shadow shrink-0" title="Xây nhà">🏗️ Xây nhà</button>
+        <button id="btn-open-deeds" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow shrink-0" title="Sổ Bằng Khoán">📜 Sổ Bằng Khoán</button>
+        <button id="btn-mobile-drawer" class="hidden md:inline-block xl:hidden px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 text-xs font-black shadow shrink-0" title="Xem Tỷ Phú">👥 Tỷ Phú</button>
         <button id="btn-hud-copy-link" class="hidden px-2 sm:px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] sm:text-xs font-bold shrink-0" title="Copy link mời">📋<span class="hidden md:inline"> Link mời</span></button>
-        <button id="btn-toggle-sound" class="px-2 sm:px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] sm:text-xs font-bold shrink-0" title="Âm thanh">🔊<span class="hidden md:inline"> Âm thanh</span></button>
-        <button id="btn-restart-game" class="hidden sm:inline-block px-2.5 py-1 rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white text-xs font-black shadow transition shrink-0" title="Bắt đầu lại ván mới với cùng người chơi">🔄 Chơi lại</button>
+        <button id="btn-toggle-sound" class="hidden md:inline-block px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold shrink-0" title="Âm thanh">🔊 Âm thanh</button>
+        <button id="btn-restart-game" class="px-2 sm:px-2.5 py-1 rounded-lg bg-sky-600/80 hover:bg-sky-500 text-white text-[11px] sm:text-xs font-black shadow transition shrink-0" title="Bắt đầu lại ván mới với cùng người chơi">🔄<span class="hidden sm:inline"> Chơi lại</span></button>
         <button id="btn-leave-game" class="px-2 sm:px-2.5 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-800 text-rose-200 text-[11px] sm:text-xs font-bold shrink-0" title="Thoát">🚪<span class="hidden sm:inline"> Thoát</span></button>
       </div>
     </header>
@@ -379,7 +379,7 @@
             <div class="center-controls-upright relative z-10 my-auto py-0.5 sm:py-1 flex flex-col items-center justify-center gap-1.5 sm:gap-2">
               <div id="center-dice" class="relative z-10 flex items-center justify-center gap-4 sm:gap-6 py-0.5 sm:py-1" title="Bấm trực tiếp vào xúc xắc để tung khi tới lượt!"></div>
               <div id="center-turn-banner" class="relative z-10 bg-white/95 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-xl sm:rounded-2xl border-2 border-amber-400 shadow-lg max-w-[96%]"></div>
-              <div id="center-actions" class="relative z-10 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2"></div>
+              <div id="center-actions" class="hidden md:flex relative z-10 flex-wrap items-center justify-center gap-2"></div>
               <div id="emote-bar" class="hidden md:flex relative z-10 flex-wrap items-center justify-center gap-1">
                 <button data-emote="👋 Xin chào!" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">👋 Chào</button>
                 <button data-emote="🔥 Chơi lớn!" class="px-2 py-0.5 rounded-full bg-white/90 hover:bg-amber-100 border border-slate-300 text-[10px] font-bold text-slate-800 shadow-sm transition">🔥 Chơi lớn</button>
@@ -432,9 +432,29 @@
       </aside>
     </main>
 
-    <!-- Dải 1 dòng nhật ký mới nhất ở đáy màn hình điện thoại (không che bàn cờ) -->
-    <div id="mobile-last-log" class="md:hidden px-2.5 py-1 bg-slate-950/95 border-t border-slate-800 text-[11px] text-amber-200 truncate shrink-0 text-center">
-      🎲 Chạm ô tỉnh để xem sổ đỏ • Chạm xúc xắc để tung!
+    <!-- Cụm nút điều khiển ngón cái ở đáy màn hình điện thoại (ngay dưới bàn cờ, cực dễ bấm) -->
+    <div id="mobile-bottom-dock" class="md:hidden bg-slate-950/95 border-t border-slate-800 px-2 pt-1 pb-2 flex flex-col gap-1.5 shrink-0">
+      <div id="mobile-last-log" class="text-[10.5px] text-amber-200/95 truncate text-center px-1">
+        🎲 Chạm ô tỉnh để xem sổ đỏ • Chạm nút bên dưới để chơi!
+      </div>
+      <div id="mobile-actions" class="flex items-center justify-center gap-1.5 min-h-[40px]"></div>
+      <div class="grid grid-cols-5 gap-1">
+        <button data-mob-proxy="btn-open-build" class="py-1.5 rounded-xl bg-emerald-700/80 active:scale-95 text-white text-[10.5px] font-black flex flex-col items-center leading-tight">
+          <span class="text-sm">🏗️</span><span>Xây nhà</span>
+        </button>
+        <button data-mob-proxy="btn-open-deeds" class="py-1.5 rounded-xl bg-amber-500/90 active:scale-95 text-slate-950 text-[10.5px] font-black flex flex-col items-center leading-tight">
+          <span class="text-sm">📜</span><span>Sổ đỏ</span>
+        </button>
+        <button data-mob-proxy="btn-mobile-drawer" class="py-1.5 rounded-xl bg-slate-800 active:scale-95 border border-slate-700 text-slate-100 text-[10.5px] font-black flex flex-col items-center leading-tight">
+          <span class="text-sm">👥</span><span>Tỷ phú</span>
+        </button>
+        <button data-mob-proxy="btn-toggle-3d" id="mob-btn-3d" class="py-1.5 rounded-xl bg-indigo-600/90 active:scale-95 text-white text-[10.5px] font-black flex flex-col items-center leading-tight">
+          <span class="text-sm">📐</span><span>Góc 3D</span>
+        </button>
+        <button data-mob-proxy="btn-toggle-sound" class="py-1.5 rounded-xl bg-slate-800 active:scale-95 border border-slate-700 text-slate-200 text-[10.5px] font-black flex flex-col items-center leading-tight">
+          <span class="text-sm">🔊</span><span>Âm thanh</span>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -508,6 +528,6 @@
   <div id="build-modal-root" class="hidden fixed inset-0 z-[58] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
   <div id="trade-modal-root" class="hidden fixed inset-0 z-[65] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"></div>
 
-  <script type="module" src="./js/main.js?v=48"></script>
+  <script type="module" src="./js/main.js?v=49"></script>
 </body>
 </html>

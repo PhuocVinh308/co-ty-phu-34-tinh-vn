@@ -5,7 +5,7 @@
 import { PHASES, TOKEN_OPTIONS, formatMoney } from './data.js?v=39';
 import { sound } from './audio.js?v=27';
 import { P2PNetworkManager } from './network.js?v=47';
-import { GameUI } from './ui.js?v=47';
+import { GameUI } from './ui.js?v=48';
 
 let selectedColorId = TOKEN_OPTIONS[0].id;
 let customTokenDataUrl = null;
@@ -663,6 +663,21 @@ function initLobbyUI() {
     }
   });
   document.addEventListener('fullscreenchange', syncFsLabel);
+
+  // Mở/đóng bảng danh sách Tỷ Phú dạng drawer trên điện thoại
+  const mobDrawerPanel = document.getElementById('right-sidebar-panel');
+  document.getElementById('btn-mobile-drawer')?.addEventListener('click', () => {
+    sound.click();
+    if (!mobDrawerPanel) return;
+    mobDrawerPanel.classList.toggle('hidden');
+    mobDrawerPanel.classList.toggle('flex');
+  });
+  document.getElementById('btn-close-mobile-drawer')?.addEventListener('click', () => {
+    sound.click();
+    if (!mobDrawerPanel) return;
+    mobDrawerPanel.classList.add('hidden');
+    mobDrawerPanel.classList.remove('flex');
+  });
 
   // Bật/Tắt Góc nhìn bàn cờ 2.5D Isometric + Xoay 3D cá nhân
   document.getElementById('btn-toggle-3d')?.addEventListener('click', (e) => {

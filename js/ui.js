@@ -1122,6 +1122,38 @@ export class GameUI {
         }
       });
     });
+
+    // Cập nhật dải tiền người chơi siêu gọn trên điện thoại (#mobile-players-strip)
+    const strip = document.getElementById('mobile-players-strip');
+    if (strip) {
+      strip.innerHTML = st.turnOrder
+        .map((pid) => {
+          const p = st.players[pid];
+          if (!p) return '';
+          const isCur = pid === curId;
+          const shortName = p.name.length > 9 ? `${p.name.slice(0, 8)}…` : p.name;
+          return `
+            <button data-mob-locate="${pid}" class="flex items-center gap-1.5 px-2 py-0.5 rounded-full border shrink-0 transition ${
+              p.bankrupt
+                ? 'opacity-40 bg-slate-900 border-slate-800'
+                : isCur
+                ? 'bg-amber-500/20 border-amber-400 shadow'
+                : 'bg-slate-900/90 border-slate-700'
+            }">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${p.color}"></span>
+              <span class="text-[10.5px] font-bold text-white whitespace-nowrap">${esc(shortName)}</span>
+              <span class="text-[10.5px] font-black text-amber-300 tabular-nums whitespace-nowrap">${Math.round(p.money)}t</span>
+            </button>
+          `;
+        })
+        .join('');
+      strip.querySelectorAll('[data-mob-locate]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = this.state?.players?.[btn.dataset.mobLocate];
+          if (p && !p.bankrupt) this._pingTile(p.position);
+        });
+      });
+    }
   }
 
   _computeNetWorth(playerId) {
@@ -1240,6 +1272,12 @@ export class GameUI {
       )
       .join('');
     logEl.scrollTop = logEl.scrollHeight;
+
+    // Cập nhật dải 1 dòng nhật ký đáy màn hình điện thoại
+    const mobLog = document.getElementById('mobile-last-log');
+    if (mobLog && top) {
+      mobLog.textContent = `${this._getLogIcon(top.text)} ${top.text}`;
+    }
   }
 
   // --------------------------------------------------------------------------

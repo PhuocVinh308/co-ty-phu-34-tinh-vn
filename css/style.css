@@ -70,10 +70,128 @@ body {
 
 @media (max-width: 1279px) {
   .board-wrapper {
-    width: min(94vw, 86vh);
-    height: min(94vw, 86vh);
-    max-width: 94vw;
-    max-height: 86vh;
+    width: min(96vw, calc(100dvh - 118px));
+    height: min(96vw, calc(100dvh - 118px));
+    max-width: 96vw;
+    max-height: calc(100dvh - 118px);
+  }
+}
+
+/* Tối ưu riêng cho điện thoại (< 768px): tập trung 100% vào bàn cờ full chiều rộng */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (max-width: 767px) {
+  .board-wrapper {
+    width: min(99vw, calc(100dvh - 110px));
+    height: min(99vw, calc(100dvh - 110px));
+    max-width: 99vw;
+    max-height: calc(100dvh - 110px);
+    padding: 3px;
+    border-radius: 9px;
+  }
+
+  .monopoly-board {
+    gap: 1.5px;
+    border-radius: 7px;
+  }
+
+  .tile,
+  .board-tile {
+    border-radius: 3px;
+  }
+
+  .tile-region-bar {
+    height: 7px;
+  }
+
+  .owner-badge {
+    width: 6px;
+    height: 6px;
+    border-width: 1px;
+  }
+
+  .tile-name {
+    font-size: 6.5px;
+    padding: 0.5px 1px;
+    line-height: 1.05;
+  }
+
+  .tile-price {
+    height: 10px;
+    line-height: 10px;
+    font-size: 7px;
+    padding: 0 1px;
+  }
+
+  .tile-corner-label {
+    font-size: 6.5px;
+    padding: 1px 3px;
+  }
+
+  .tile-corner-sub {
+    font-size: 5.5px;
+    padding: 0.5px 3px;
+    margin-top: 1px;
+  }
+
+  .player-token {
+    width: 26px;
+    height: 26px;
+  }
+
+  .player-token.active-turn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .token-nameplate {
+    font-size: 7px;
+    padding: 0.5px 4px;
+    top: -13px;
+  }
+
+  .building-lvl-1 .building-3d-img { width: 22px; height: 22px; }
+  .building-lvl-2 .building-3d-img { width: 24px; height: 24px; }
+  .building-lvl-3 .building-3d-img { width: 26px; height: 26px; }
+  .building-lvl-4 .building-3d-img { width: 28px; height: 28px; }
+  .building-lvl-5 .building-3d-img { width: 32px; height: 32px; }
+
+  .building-lvl-badge {
+    font-size: 6.5px;
+    padding: 1px 3px;
+  }
+
+  .board-center {
+    padding: 6px;
+    gap: 3px;
+  }
+
+  .foxi-center-title {
+    font-size: 13px;
+  }
+
+  #center-dice {
+    transform: scale(0.76);
+    margin: -4px 0;
+  }
+
+  #center-turn-banner {
+    font-size: 11px;
+  }
+
+  #center-actions button {
+    padding: 6px 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  .board-viewport.view-3d .board-wrapper {
+    transform: rotateX(var(--board-tilt-x, 22deg)) rotateZ(var(--board-rot-z, 0deg)) scale(0.88) translateY(-10px);
   }
 }
 
